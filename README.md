@@ -4,7 +4,7 @@
   <img src="docs/assets/logo-yannfc-multi-tool.svg" alt="YanNFC Multi Tool Logo" width="72" height="72" />
 </p>
 
-Lightweight, modular Android NFC multi-tool for reading, writing, organizing, cloning, exporting, and Host Card Emulation (HCE) of NFC cards and devices — featuring a Pure Black OLED Jetpack Compose UI with a live `ui_config.json` customization engine and clean UI-agnostic system endpoints.
+Lightweight, modular Android NFC multi-tool for reading, writing, organizing, cloning, exporting, and Host Card Emulation (HCE) of NFC cards and devices — with customization engine.
 
 > **License Notice (Noncommercial Open Source):**
 > This project is licensed under the **PolyForm Noncommercial License 1.0.0** (`PolyForm-Noncommercial-1.0.0`).
