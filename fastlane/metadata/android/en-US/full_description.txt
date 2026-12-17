@@ -1,0 +1,15 @@
+Card Scanner is a lightweight, privacy-first, 100% offline NFC tag organizer, NDEF reader/writer, and developer Host Card Emulation (HCE) utility.
+
+Keep all your NFC tags, smart posters, Wi-Fi NFC stickers, vCard contacts, and custom ISO-DEP test profiles neatly organized in one local vault — with zero ads, zero trackers, and zero internet permission.
+
+KEY FEATURES
+• Comprehensive Multi-Technology Reader: Inspect NDEF records (Text, URL, Wi-Fi WSC, vCard, MIME, Smart Poster, Android Application Records), ISO-DEP (ISO 14443-4) AIDs and APDU transcripts, NFC-A/B/F/V, MIFARE Ultralight / NTAG21x pages, and MIFARE Classic sectors (on supported NFC controllers).
+• Flexible Tag Writer: Write NDEF messages, format compatible tags, erase tags, update Ultralight/NTAG pages or NFC-V blocks with pre-write dry-run capacity checks and read-back verification.
+• Virtual NFC & HCE Emulation: Create custom NFC Forum Type 4 NDEF virtual tags or ISO-DEP APDU replay profiles for testing and smart-tag organization, complete with 10 quick-switch slots and live APDU logging. (Emulation follows standard Android HCE boundaries: ISO-DEP AID routing with system-assigned UIDs.)
+• Vault Organization & Editing: Separate Scanned, Cloned, Virtual, Imported, and Draft cards; edit NDEF records, metadata, collections, and tags with full revision history and side-by-side diffs.
+• Portable Exports & Phone-to-Phone Transfer: Export individual cards or full vault bundles as .nfccard.json / .nfcbundle.json (with SHA-256 verification and optional AES-256-GCM passphrase encryption), Flipper .nfc, raw .mfd, raw .ndef, compact cardscanner:// links, or stream directly between two Android phones using Peer-Transfer HCE.
+
+PRIVACY & AUTHORIZED USE
+• 100% offline — no INTERNET permission, no analytics, no cloud uploads.
+• Intended strictly for personal NFC tag organization, hobby experimentation, and testing cards or readers you own or are authorized to test.
+• Open-source noncommercial software (PolyForm Noncommercial License 1.0.0).

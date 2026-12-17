@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <exclude domain="database" path="card_scanner.db" />
+    <exclude domain="database" path="card_scanner.db-wal" />
+    <exclude domain="database" path="card_scanner.db-shm" />
+    <exclude domain="sharedpref" path="." />
+</full-backup-content>

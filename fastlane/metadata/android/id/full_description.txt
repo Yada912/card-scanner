@@ -1,0 +1,15 @@
+Card Scanner adalah utilitas NFC yang ringan, 100% offline, dan mengutamakan privasi untuk mengelola tag NFC, membaca/menulis NDEF, dan melakukan pengujian Host Card Emulation (HCE).
+
+Simpan dan atur tag NFC pribadi, kartu pintar NDEF, stiker Wi-Fi NFC, kartu kontak vCard, serta profil uji ISO-DEP Anda dalam satu brankas lokal — tanpa iklan, tanpa pelacak, dan tanpa izin internet.
+
+FITUR UTAMA
+• Pembaca Multi-Teknologi: Baca rekaman NDEF (Teks, URL, Wi-Fi WSC, vCard, MIME, Smart Poster, AAR), AID ISO-DEP (ISO 14443-4) & transkrip APDU, NFC-A/B/F/V, halaman MIFARE Ultralight / NTAG21x, dan sektor MIFARE Classic (pada perangkat yang mendukung).
+• Penulis Tag Fleksibel: Tulis pesan NDEF, format tag, hapus data tag, atau tulis halaman Ultralight/NTAG dan blok NFC-V dengan pemeriksaan kapasitas awal dan verifikasi pasca-penulisan.
+• Kartu Virtual & Emulasi HCE: Buat tag virtual NFC Forum Type 4 NDEF atau profil balas APDU ISO-DEP untuk pengujian proyek NFC Anda, lengkap dengan 10 slot cepat dan log APDU langsung. (Mengikuti batasan resmi Android HCE.)
+• Penyimpanan & Penyuntingan Terpisah: Pisahkan entri Hasil Pindai, Kloning, Virtual, Impor, dan Draf; ubah rekaman NDEF, metadata, koleksi, riwayat revisi, serta bandingkan isi antar kartu.
+• Ekspor Portabel & Transfer Antar-Ponsel: Ekspor kartu atau bundel ke format .nfccard.json / .nfcbundle.json (verifikasi SHA-256 & enkripsi opsional AES-256-GCM), Flipper .nfc, .mfd, .ndef, tautan ringkas cardscanner://, atau kirim langsung antar-ponsel Android melalui Peer-Transfer HCE.
+
+PRIVASI & PENGGUNAAN RESMI
+• 100% offline — tanpa izin INTERNET, tanpa analitik, dan tanpa pencadangan awan otomatis.
+• Ditujukan hanya untuk pengelolaan tag pribadi dan pengujian kartu/pembaca NFC milik sendiri atau yang telah diberi izin resmi.
+• Proyek sumber terbuka nonkomersial (PolyForm Noncommercial License 1.0.0).

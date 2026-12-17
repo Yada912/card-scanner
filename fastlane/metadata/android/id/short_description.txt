@@ -1,0 +1,1 @@
+Kelola, baca, tulis, ekspor & emulasi tag NFC NDEF/ISO-DEP secara offline.

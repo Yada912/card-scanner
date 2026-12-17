@@ -1,0 +1,1 @@
+Organize, read, write, export & emulate NDEF/ISO-DEP NFC tags locally offline.

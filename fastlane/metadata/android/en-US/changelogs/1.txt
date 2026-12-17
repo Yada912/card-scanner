@@ -1,0 +1,6 @@
+Initial system release (v0.1.0):
+- Multi-technology NFC reader/writer engines (NDEF, ISO-DEP, NfcA/B/F/V, Ultralight/NTAG, MIFARE Classic)
+- Type 4 NDEF & custom APDU HCE virtual card engine + Peer-Transfer
+- Local SQLite vault with revisions, collections, diffing & safety guards
+- Portable exports (.nfccard.json w/ AES-256-GCM, .nfcbundle.json, .nfc, .mfd, .ndef, cardscanner://)
+- Play Store AAB build, backup exclusion & privacy metadata

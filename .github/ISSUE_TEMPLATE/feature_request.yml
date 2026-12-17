@@ -1,0 +1,26 @@
+name: Feature Request
+description: Propose a new NFC protocol capability, export format, or system endpoint
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or Use Case
+      description: What NFC workflow, card format, or endpoint capability do you need?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed System Endpoint or Behavior
+      description: Describe the API contract, card technology, or export variation.
+    validations:
+      required: true
+  - type: checkboxes
+    id: noncommercial
+    attributes:
+      label: License Acknowledgment
+      options:
+        - label: I understand contributions to this repository are covered by PolyForm Noncommercial 1.0.0.
+          required: true

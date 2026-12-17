@@ -1,0 +1,38 @@
+name: Bug Report
+description: Report a bug in card-scanner NFC reading, writing, HCE emulation, storage, or export/import
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: Clear description of what happened vs. what you expected.
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Android Device Model & Android Version
+      description: Example - Infinix Hot 11S NFC (X6812B), Android 11 (XOS 7.6)
+      placeholder: "Model, Android OS version / API level"
+    validations:
+      required: true
+  - type: input
+    id: card_type
+    attributes:
+      label: Target Card / Tag / Reader Type
+      description: Example - NTAG215, MIFARE Classic 1K, Type 4 ISO-DEP, ACR122U reader
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostic Report / Stack Trace (Optional)
+      description: Output from diagnostics.exportDiagnosticReport() or Logcat (redact any sensitive UIDs or keys if needed).
+      render: json
+  - type: checkboxes
+    id: noncommercial_ack
+    attributes:
+      label: Authorized Testing Confirmation
+      options:
+        - label: I confirm this test was performed only on cards/devices I own or am authorized to test.
+          required: true

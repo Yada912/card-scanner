@@ -1,0 +1,6 @@
+Rilis awal sistem (v0.1.0):
+- Mesin baca/tulis NFC multi-teknologi (NDEF, ISO-DEP, NfcA/B/F/V, Ultralight/NTAG, MIFARE Classic)
+- Emulasi kartu virtual HCE Type 4 NDEF & aturan APDU khusus + Peer-Transfer
+- Brankas SQLite lokal dengan riwayat revisi, koleksi, diff, & validasi keamanan
+- Ekspor portabel (.nfccard.json + AES-256-GCM, .nfcbundle.json, .nfc, .mfd, .ndef, cardscanner://)
+- Dukungan build Android App Bundle (.aab) untuk Google Play Store

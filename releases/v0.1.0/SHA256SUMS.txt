@@ -1,0 +1,4 @@
+ee7e13a3ea68cc261d8a4c54a0d2f4b30ff2cfee94f0ab64f2fa53c1d09c212b  card-scanner-v0.1.0-debug.apk
+e6dec40b42dd1fe0947a4abe28916e6363e988a470df197ab5dfa5172ee6742d  card-scanner-v0.1.0-release-unsigned.apk
+d658ffcc5b3e5e7902a8c91966bdbfff52e8ca5f48617cc0ce510d22bf5f0089  card-scanner-v0.1.0-release-unsigned.aab
+33fb203512e37edfdd2bc5d30666bf57975e61f991d130029eca020fe3ed5419  mapping.txt
