@@ -1,6 +1,6 @@
 # Google Play Store Publication Guide
 
-This guide covers everything required to package, sign, review, and publish **card-scanner** (`io.github.yada912.cardscanner`) on the Google Play Store once the UI/UX layer is complete.
+This guide covers everything required to package, sign, review, and publish **YanNFC Multi Tool** (`io.github.yada912.cardscanner`) on the Google Play Store.
 
 ---
 
@@ -50,9 +50,9 @@ Run the release packaging script:
 ./scripts/package-release.sh
 ```
 This outputs into `releases/v<version>/`:
-- `card-scanner-v<version>-release-signed.aab` → **Upload this `.aab` to Google Play Console**
+- `yannfc-multi-tool-v<version>-release-signed.aab` → **Upload this `.aab` to Google Play Console**
 - `mapping.txt` → **Upload as the R8 deobfuscation file** in Play Console (or attach to the App Bundle Explorer)
-- `card-scanner-v<version>-release-signed.apk` & `-debug.apk` → Direct GitHub Releases sideloading
+- `yannfc-multi-tool-v<version>-release-signed.apk` & `-debug.apk` → Direct GitHub Releases sideloading
 - `SHA256SUMS.txt` → Verified cryptographic checksums
 
 ---
@@ -72,11 +72,11 @@ Because the app works 100% offline with zero telemetry or servers:
 Google Play strictly reviews NFC utilities against **Financial Fraud / Deceptive Behavior / Unauthorized Access** policies:
 - **Do** clearly present the app as a **personal NFC tag organizer, NDEF writer/reader, and developer HCE testing utility** (matching [`fastlane/metadata/android/en-US/full_description.txt`](../fastlane/metadata/android/en-US/full_description.txt)).
 - **Do** keep the built-in authorized-use notice visible in the app's UI/about screen and never claim the app bypasses bank EMV cryptography, clones payment cards, or bypasses proprietary transit/building security.
-- **Do** verify `appInfo.privacyPolicyUrl` and `appInfo.licenseSpdx` are accessible in the UI's Settings/About screen once UI/UX is built.
+- **Do** verify `appInfo.privacyPolicyUrl` and `appInfo.licenseSpdx` are accessible in the UI's System / Diagnostics screen.
 
 ### D. Personal Play Developer Account Rollout
 - New personal Google Play Developer accounts require a **closed test with at least 12 opted-in testers for 14 continuous days** before applying for Production access.
-- Before submitting to Production, replace the headless `MainActivity` with the UI/UX layer, add 512×512 launcher artwork, a 1024×500 feature graphic, and 2–8 screenshots in `fastlane/metadata/android/en-US/images/`.
+- Before submitting to Production, add 512×512 launcher artwork, a 1024×500 feature graphic, and 2–8 screenshots in `fastlane/metadata/android/en-US/images/`.
 
 ---
 

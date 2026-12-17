@@ -1,0 +1,3 @@
+• Pembaruan nama proyek dan aplikasi menjadi YanNFC Multi Tool beserta logo dan ikon adaptif baru.
+• Penambahan antarmuka lengkap Pure Black OLED Jetpack Compose di 5 tab: Scan, Write, Emulate, Vault, dan System.
+• Penambahan mesin kustomisasi UI lengkap & editor ui_config.json langsung di aplikasi.

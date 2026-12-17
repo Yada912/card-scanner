@@ -35,7 +35,7 @@ import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicReference
 
 /**
- * Primary headless system entry point for card-scanner.
+ * Primary headless system entry point for YanNFC Multi Tool.
  *
  * UI/UX layers interact strictly with the 7 exposed endpoints ([hardware], [scan],
  * [write], [emulation], [vault], [transfer], [diagnostics]) and attach the foreground

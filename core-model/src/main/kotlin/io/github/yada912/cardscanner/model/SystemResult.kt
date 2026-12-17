@@ -3,7 +3,7 @@ package io.github.yada912.cardscanner.model
 import kotlinx.serialization.Serializable
 
 /**
- * Standard return wrapper for all card-scanner system endpoint calls.
+ * Standard return wrapper for all YanNFC Multi Tool system endpoint calls.
  *
  * UI layers can exhaustively switch on [Success] and [Failure] without
  * catching unexpected NFC or I/O exceptions.

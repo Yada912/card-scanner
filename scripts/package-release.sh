@@ -15,7 +15,7 @@ fi
 OUT_DIR="$ROOT_DIR/releases/v$VERSION"
 mkdir -p "$OUT_DIR"
 
-echo "Building card-scanner v$VERSION (versionCode=$VERSION_CODE)..."
+echo "Building YanNFC Multi Tool v$VERSION (versionCode=$VERSION_CODE)..."
 ./gradlew :app:assembleDebug :app:assembleRelease :app:bundleRelease
 
 DEBUG_APK="app/build/outputs/apk/debug/app-debug.apk"
@@ -24,13 +24,13 @@ UNSIGNED_APK="app/build/outputs/apk/release/app-release-unsigned.apk"
 RELEASE_AAB="app/build/outputs/bundle/release/app-release.aab"
 MAPPING_FILE="app/build/outputs/mapping/release/mapping.txt"
 
-cp "$DEBUG_APK" "$OUT_DIR/card-scanner-v$VERSION-debug.apk"
+cp "$DEBUG_APK" "$OUT_DIR/yannfc-multi-tool-v$VERSION-debug.apk"
 
 if [[ -f "$SIGNED_APK" ]]; then
-  cp "$SIGNED_APK" "$OUT_DIR/card-scanner-v$VERSION-release-signed.apk"
+  cp "$SIGNED_APK" "$OUT_DIR/yannfc-multi-tool-v$VERSION-release-signed.apk"
   AAB_SUFFIX="signed"
 elif [[ -f "$UNSIGNED_APK" ]]; then
-  cp "$UNSIGNED_APK" "$OUT_DIR/card-scanner-v$VERSION-release-unsigned.apk"
+  cp "$UNSIGNED_APK" "$OUT_DIR/yannfc-multi-tool-v$VERSION-release-unsigned.apk"
   AAB_SUFFIX="unsigned"
 else
   echo "Error: Release APK not found in app/build/outputs/apk/release/" >&2
@@ -38,7 +38,7 @@ else
 fi
 
 if [[ -f "$RELEASE_AAB" ]]; then
-  cp "$RELEASE_AAB" "$OUT_DIR/card-scanner-v$VERSION-release-$AAB_SUFFIX.aab"
+  cp "$RELEASE_AAB" "$OUT_DIR/yannfc-multi-tool-v$VERSION-release-$AAB_SUFFIX.aab"
 else
   echo "Error: Release AAB not found at $RELEASE_AAB" >&2
   exit 1
@@ -51,7 +51,7 @@ fi
 (
   cd "$OUT_DIR"
   ARTIFACTS=()
-  for f in card-scanner-v*.apk card-scanner-v*.aab mapping.txt; do
+  for f in yannfc-multi-tool-v*.apk yannfc-multi-tool-v*.aab mapping.txt; do
     [[ -f "$f" ]] && ARTIFACTS+=("$f")
   done
   sha256sum "${ARTIFACTS[@]}" > SHA256SUMS.txt

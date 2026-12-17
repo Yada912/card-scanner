@@ -13,6 +13,13 @@
     static <1>$Companion Companion;
 }
 -keep,includedescriptorclasses class io.github.yada912.cardscanner.model.**$$serializer { *; }
+-keepclasseswithmembers class io.github.yada912.cardscanner.ui.config.** {
+    *** Companion;
+}
+-keepclassmembers class io.github.yada912.cardscanner.ui.config.** {
+    *** $serializer;
+}
+-keep,includedescriptorclasses class io.github.yada912.cardscanner.ui.config.**$$serializer { *; }
 
 # Keep Android entrypoints
 -keep class io.github.yada912.cardscanner.system.hce.CardScannerHceService { *; }

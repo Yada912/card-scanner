@@ -1,0 +1,3 @@
+• Rebranded app and project to YanNFC Multi Tool with custom Pure Black OLED brand logo and adaptive icons.
+• Added full Jetpack Compose Pure Black OLED UI across 5 tabs: Scan & Hardware, Write & Payload Builder, Emulation / HCE, Vault & Data, and System & UI Engine.
+• Added live Total UI Customization & ui_config.json engine (colors, typography, layouts, geometry, tab ordering, SF-style iconKey mapping, and schema validator).

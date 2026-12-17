@@ -14,7 +14,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "card-scanner"
+rootProject.name = "yannfc-multi-tool"
 
 include(":core-model")
 include(":core-nfc")

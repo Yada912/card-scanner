@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Card Scanner</string>
-    <string name="hce_service_description">Card Scanner Virtual NFC Card &amp; Peer Transfer</string>
-    <string name="hce_aid_group_description">Virtual NDEF, Custom ISO-DEP, and Card Scanner Peer AIDs</string>
+    <string name="app_name">YanNFC Multi Tool</string>
+    <string name="hce_service_description">YanNFC Multi Tool Virtual NFC Card &amp; Peer Transfer</string>
+    <string name="hce_aid_group_description">Virtual NDEF, Custom ISO-DEP, and YanNFC Multi Tool Peer AIDs</string>
 </resources>

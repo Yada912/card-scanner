@@ -25,7 +25,7 @@ object AidRegistry {
     val KNOWN_AIDS: List<KnownAidEntry> = listOf(
         KnownAidEntry(AID_NDEF_TYPE4, "NFC Forum Type 4 NDEF v2", "NDEF"),
         KnownAidEntry(AID_NDEF_TYPE4_V1, "NFC Forum Type 4 NDEF v1", "NDEF"),
-        KnownAidEntry(AID_CARD_SCANNER_PEER, "card-scanner Peer Transfer", "PEER"),
+        KnownAidEntry(AID_CARD_SCANNER_PEER, "YanNFC Multi Tool Peer Transfer", "PEER"),
         KnownAidEntry(AID_PPSE, "EMV Contactless PPSE", "PAYMENT"),
         KnownAidEntry(AID_PSE, "EMV Contact PSE", "PAYMENT"),
         KnownAidEntry("A0000000031010", "Visa Credit/Debit", "PAYMENT"),

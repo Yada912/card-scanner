@@ -33,7 +33,7 @@ jobs:
         run: chmod +x ./gradlew ./scripts/package-release.sh
 
       - name: Run full verification tests & lint
-        run: ./gradlew :core-model:test :core-nfc:testDebugUnitTest :app:lintDebug
+        run: ./gradlew :core-model:test :core-nfc:testDebugUnitTest :app:testDebugUnitTest :app:lintDebug
 
       - name: Decode upload keystore if secrets are configured
         if: ${{ secrets.KEYSTORE_BASE64 != '' }}
@@ -58,8 +58,8 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            releases/${{ github.ref_name }}/card-scanner-*.apk
-            releases/${{ github.ref_name }}/card-scanner-*.aab
+            releases/${{ github.ref_name }}/*.apk
+            releases/${{ github.ref_name }}/*.aab
             releases/${{ github.ref_name }}/mapping.txt
             releases/${{ github.ref_name }}/SHA256SUMS.txt
           body_path: releases/${{ github.ref_name }}/RELEASE_NOTES.md

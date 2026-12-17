@@ -1,12 +1,13 @@
-Card Scanner adalah utilitas NFC yang ringan, 100% offline, dan mengutamakan privasi untuk mengelola tag NFC, membaca/menulis NDEF, dan melakukan pengujian Host Card Emulation (HCE).
+YanNFC Multi Tool adalah utilitas NFC yang ringan, 100% offline, dan mengutamakan privasi untuk mengelola tag NFC, membaca/menulis NDEF, serta melakukan pengujian Host Card Emulation (HCE) dengan antarmuka Pure Black OLED Jetpack Compose.
 
 Simpan dan atur tag NFC pribadi, kartu pintar NDEF, stiker Wi-Fi NFC, kartu kontak vCard, serta profil uji ISO-DEP Anda dalam satu brankas lokal — tanpa iklan, tanpa pelacak, dan tanpa izin internet.
 
 FITUR UTAMA
-• Pembaca Multi-Teknologi: Baca rekaman NDEF (Teks, URL, Wi-Fi WSC, vCard, MIME, Smart Poster, AAR), AID ISO-DEP (ISO 14443-4) & transkrip APDU, NFC-A/B/F/V, halaman MIFARE Ultralight / NTAG21x, dan sektor MIFARE Classic (pada perangkat yang mendukung).
-• Penulis Tag Fleksibel: Tulis pesan NDEF, format tag, hapus data tag, atau tulis halaman Ultralight/NTAG dan blok NFC-V dengan pemeriksaan kapasitas awal dan verifikasi pasca-penulisan.
-• Kartu Virtual & Emulasi HCE: Buat tag virtual NFC Forum Type 4 NDEF atau profil balas APDU ISO-DEP untuk pengujian proyek NFC Anda, lengkap dengan 10 slot cepat dan log APDU langsung. (Mengikuti batasan resmi Android HCE.)
-• Penyimpanan & Penyuntingan Terpisah: Pisahkan entri Hasil Pindai, Kloning, Virtual, Impor, dan Draf; ubah rekaman NDEF, metadata, koleksi, riwayat revisi, serta bandingkan isi antar kartu.
+• Antarmuka Pure Black OLED & Mesin Kustomisasi ui_config.json: Tampilan kontras tinggi #000000 yang mendukung kustomisasi warna, tipografi, tata letak, geometri, urutan tab, dan ikon langsung via UI maupun editor JSON.
+• Pembaca Multi-Teknologi: Baca rekaman NDEF (Teks, URL, Wi-Fi WSC, vCard, MIME, Smart Poster, AAR), AID ISO-DEP (ISO 14443-4) & transkrip APDU, NFC-A/B/F/V, halaman MIFARE Ultralight / NTAG21x, sektor MIFARE Classic (pada perangkat yang mendukung), serta terminal sesi tag mentah interaktif.
+• Penulis Tag Fleksibel: Tulis pesan NDEF, kloning tag, hapus data tag, tulis halaman Ultralight/NTAG dan blok NFC-V dengan pemeriksaan kapasitas awal (dry-run) dan verifikasi pasca-penulisan.
+• Kartu Virtual & Emulasi HCE: Buat tag virtual NFC Forum Type 4 NDEF atau profil balas APDU ISO-DEP untuk pengujian proyek NFC Anda, lengkap dengan slot cepat dan log APDU langsung. (Mengikuti batasan resmi Android HCE.)
+• Penyimpanan & Penyuntingan Terpisah: Pisahkan entri Hasil Pindai, Kloning, Virtual, Impor, dan Draf; ubah rekaman NDEF, hex dump, metadata, koleksi, riwayat revisi, serta bandingkan isi antar kartu.
 • Ekspor Portabel & Transfer Antar-Ponsel: Ekspor kartu atau bundel ke format .nfccard.json / .nfcbundle.json (verifikasi SHA-256 & enkripsi opsional AES-256-GCM), Flipper .nfc, .mfd, .ndef, tautan ringkas cardscanner://, atau kirim langsung antar-ponsel Android melalui Peer-Transfer HCE.
 
 PRIVASI & PENGGUNAAN RESMI

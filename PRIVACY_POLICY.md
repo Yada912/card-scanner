@@ -1,4 +1,4 @@
-# Privacy Policy — Card Scanner
+# Privacy Policy — YanNFC Multi Tool
 
 **Effective Date:** December 17, 2026  
 **Project / Developer:** Yada912 (`https://github.com/Yada912/card-scanner`)  
@@ -9,7 +9,7 @@
 
 ## Summary
 
-**Card Scanner** operates **100% offline** on your Android device. It does **not** request the `INTERNET` permission, does **not** include analytics, crash-reporting SDKs, or advertising trackers, and never transmits your NFC card data, UIDs, keys, or notes to any remote server.
+**YanNFC Multi Tool** operates **100% offline** on your Android device. It does **not** request the `INTERNET` permission, does **not** include analytics, crash-reporting SDKs, or advertising trackers, and never transmits your NFC card data, UIDs, keys, or notes to any remote server.
 
 ---
 
@@ -38,7 +38,7 @@ No camera, location, contacts, microphone, storage, or internet permissions are 
 
 ## 3. Data Sharing & Exports
 
-Card Scanner **never** shares data automatically. Data only leaves your device when you explicitly export a card or bundle (`.nfccard.json`, `.nfcbundle.json`, `.nfc`, `.mfd`, `.ndef`, `cardscanner://` URI, or Phone-to-Phone Peer-Transfer HCE) and choose another app or device to send it to. You may optionally encrypt exported `.nfccard.json` and `.nfcbundle.json` files with a passphrase using AES-256-GCM before sharing.
+YanNFC Multi Tool **never** shares data automatically. Data only leaves your device when you explicitly export a card or bundle (`.nfccard.json`, `.nfcbundle.json`, `.nfc`, `.mfd`, `.ndef`, `cardscanner://` URI, or Phone-to-Phone Peer-Transfer HCE) and choose another app or device to send it to. You may optionally encrypt exported `.nfccard.json` and `.nfcbundle.json` files with a passphrase using AES-256-GCM before sharing.
 
 ---
 
@@ -52,7 +52,7 @@ You remain in full control of all locally stored data at all times:
 
 ## 5. Children's Privacy
 
-Card Scanner does not collect personal information from anyone, including children under 13.
+YanNFC Multi Tool does not collect personal information from anyone, including children under 13.
 
 ---
 

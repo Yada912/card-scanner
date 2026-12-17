@@ -1,10 +1,63 @@
 {
   "schema": "card-scanner.releases",
   "schemaVersion": 1,
+  "appName": "YanNFC Multi Tool",
   "packageName": "io.github.yada912.cardscanner",
   "license": "PolyForm-Noncommercial-1.0.0",
-  "latest": "0.1.0",
+  "latest": "0.2.0",
   "releases": [
+    {
+      "version": "0.2.0",
+      "tag": "v0.2.0",
+      "versionCode": 2,
+      "releaseDate": "2026-12-17",
+      "channel": "beta-oled-ui",
+      "minSdk": 26,
+      "targetSdk": 35,
+      "notesPath": "releases/v0.2.0/RELEASE_NOTES.md",
+      "checksumsPath": "releases/v0.2.0/SHA256SUMS.txt",
+      "artifacts": [
+        {
+          "name": "yannfc-multi-tool-v0.2.0-debug.apk",
+          "type": "apk",
+          "buildType": "debug",
+          "signed": true,
+          "applicationId": "io.github.yada912.cardscanner.debug",
+          "sizeBytes": 10836428,
+          "sha256": "ac1400de381d15034fc538113bfd8f6c54abf3de3ded7f1242a5d75f1437909b",
+          "path": "releases/v0.2.0/yannfc-multi-tool-v0.2.0-debug.apk"
+        },
+        {
+          "name": "yannfc-multi-tool-v0.2.0-release-unsigned.apk",
+          "type": "apk",
+          "buildType": "release",
+          "signed": false,
+          "applicationId": "io.github.yada912.cardscanner",
+          "sizeBytes": 1526340,
+          "sha256": "22343c5c2d393e1c1cc67558b3c407c9e2bfd701231ecf7c095200ff7096b7b5",
+          "path": "releases/v0.2.0/yannfc-multi-tool-v0.2.0-release-unsigned.apk"
+        },
+        {
+          "name": "yannfc-multi-tool-v0.2.0-release-unsigned.aab",
+          "type": "aab",
+          "buildType": "release",
+          "signed": false,
+          "applicationId": "io.github.yada912.cardscanner",
+          "sizeBytes": 3819198,
+          "sha256": "71becfe99d651653fc5e899657e2599d3c19028538f367982d2f7e23975b80cc",
+          "path": "releases/v0.2.0/yannfc-multi-tool-v0.2.0-release-unsigned.aab"
+        },
+        {
+          "name": "mapping.txt",
+          "type": "r8-mapping",
+          "buildType": "release",
+          "signed": false,
+          "sizeBytes": 34198491,
+          "sha256": "8ed25042836e6b580043c989e12ace176fad99ecbfbd8036021608f4d4153cd",
+          "path": "releases/v0.2.0/mapping.txt"
+        }
+      ]
+    },
     {
       "version": "0.1.0",
       "tag": "v0.1.0",

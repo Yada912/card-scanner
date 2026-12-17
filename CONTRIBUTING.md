@@ -1,6 +1,6 @@
-# Contributing to card-scanner
+# Contributing to YanNFC Multi Tool
 
-Thank you for your interest in contributing to **card-scanner**!
+Thank you for your interest in contributing to **YanNFC Multi Tool**!
 
 ## License & Noncommercial Terms
 
@@ -14,7 +14,7 @@ The repository is intentionally split into clean, lightweight modules so the NFC
 
 - `:core-model` — Pure Kotlin/JVM domain models, NDEF/ISO 7816/hex/CRC codecs, HCE APDU state machine (`VirtualCardEngine`), portable export/import codecs (`CardExportCodec`), AID/chip registries, validation, and diffing. Zero Android dependencies.
 - `:core-nfc` — Android library implementing the 7 public system endpoints (`hardware`, `scan`, `write`, `emulation`, `vault`, `transfer`, `diagnostics`), SQLite vault (`SqliteCardStorage`), Android NFC Reader/Writer engines, `NfcActivityBridge`, and `CardScannerHceService`.
-- `:app` — Thin headless Android app shell wiring `CardScannerApplication`, `MainActivity` lifecycle hooks, `CardScannerHceService`, and `FileProvider` with **no UI/UX screens**.
+- `:app` — Pure Black OLED Jetpack Compose UI, `ui_config.json` customization engine, `CardScannerApplication`, `MainActivity` NFC/SAF hooks, `CardScannerHceService`, and `FileProvider`.
 
 ## Coding & Testing Guidelines
 
@@ -23,7 +23,7 @@ The repository is intentionally split into clean, lightweight modules so the NFC
 3. Follow official Kotlin style (`.editorconfig`), document all public endpoints and wire formats with KDoc, and avoid unnecessary dependencies to keep the APK lightweight.
 4. Run the full verification suite before opening a PR:
    ```bash
-   ./gradlew :core-model:test :core-nfc:testDebugUnitTest :app:assembleDebug :app:lintDebug
+   ./gradlew :core-model:test :core-nfc:testDebugUnitTest :app:testDebugUnitTest :app:assembleDebug :app:lintDebug
    ```
 
 ## Ethical & Responsible NFC Development

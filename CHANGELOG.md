@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - 2026-12-17
+
+### Added
+- **Pure Black OLED Jetpack Compose UI (`:app`):** Minimalist `#000000` OLED interface with `#0E0E0E` flat surfaces, `1dp` `#262626` hairline outlines, customizable `#00E676` accent, zero shadows/blurs/gradients, and programmatic SF Symbols-inspired geometric outline icons (`SfIconRegistry`).
+- **5 Core Tabs & Full Sub-Screens:**
+  - **Scan & Hardware:** `appInfo` + live `adapterState`, hardware capabilities grid & Android settings intents, concentric hairline radar hero, `lastScannedCard` preview, collapsible/full-screen Raw Tag Session terminal, and scan history.
+  - **Write & Payload Builder:** Segmented `Write Payload`, `Clone Tag`, `Erase Tag`, and high-friction `Read-Only` lock modes, all 10 `NdefPayloadBuilder` factories, raw APDU sequences, and live `dryRunCheck` reports.
+  - **Emulation / HCE:** 4-slot quick grid (tap to activate, long-press to assign), live scrolling APDU terminal, `assessEmulationSupport` badges, virtual card creation/cloning, profile editor, and Peer-Transfer broadcast.
+  - **Vault & Data:** Search/filter chips, collections strip, configurable preview grid + dedicated **Full Vault Page** (`VaultStats`, sort/layout switcher), metadata/NDEF/hex dump editors (with safety toggles), revisions/diff viewer, MIFARE Key Dictionary, and Transfer Hub.
+  - **System, Diagnostics & Total UI Config Engine:** Live diagnostics feed, manual log entry, JSON diagnostic report export, and full native + raw `ui_config.json` customization engine with schema validation and SF icon picker.
+- **Brand Logo & Adaptive Icons:** Added `docs/assets/logo-yannfc-multi-tool.svg`, `ic_brand_logo.xml`, `#000000` adaptive launcher icons, and `ic_launcher_monochrome.xml` for Android 13+ themed icons.
+- **Release `v0.2.0` (`versionCode: 2`):** Packaged under `releases/v0.2.0/` with `.apk`, `.aab`, `mapping.txt`, and `SHA256SUMS.txt`.
+
+### Changed
+- Rebranded project, app strings, documentation, Fastlane listings, and release packaging scripts to **YanNFC Multi Tool** (`rootProject.name = "yannfc-multi-tool"`), preserving `io.github.yada912.cardscanner`, `cardscanner://`, and export envelope compatibility.
+
 ## [0.1.0] - 2026-12-17
 
 ### Added

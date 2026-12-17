@@ -26,8 +26,8 @@ jobs:
       - name: Ensure gradlew is executable
         run: chmod +x ./gradlew
 
-      - name: Run unit tests (:core-model & :core-nfc)
-        run: ./gradlew :core-model:test :core-nfc:testDebugUnitTest
+      - name: Run unit tests (:core-model, :core-nfc & :app)
+        run: ./gradlew :core-model:test :core-nfc:testDebugUnitTest :app:testDebugUnitTest
 
       - name: Assemble Debug APK & Run Android Lint
         run: ./gradlew :app:assembleDebug :app:lintDebug

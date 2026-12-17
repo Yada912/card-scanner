@@ -1,5 +1,5 @@
 name: Bug Report
-description: Report a bug in card-scanner NFC reading, writing, HCE emulation, storage, or export/import
+description: Report a bug in YanNFC Multi Tool NFC reading, writing, HCE emulation, storage, UI, or export/import
 title: "[Bug]: "
 labels: ["bug"]
 body:

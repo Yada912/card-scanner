@@ -1,6 +1,6 @@
 # Portable Card Export & Wire Formats
 
-Every card scanned, cloned, or created in **card-scanner** can be exported as a standalone variation suitable for sending via messaging/email, archiving on disk, importing into other tools, or transferring directly phone-to-phone over NFC.
+Every card scanned, cloned, or created in **YanNFC Multi Tool** can be exported as a standalone variation suitable for sending via messaging/email, archiving on disk, importing into other tools, or transferring directly phone-to-phone over NFC.
 
 ## Supported Export Formats (`ExportFormat`)
 
@@ -58,7 +58,7 @@ Uses `schema: "card-scanner.bundle"`, `schemaVersion: 1`, and a `BundlePayloadV1
 
 ---
 
-## 4. CardScanner Peer-Transfer Protocol (Phone-to-Phone HCE)
+## 4. YanNFC Multi Tool Peer-Transfer Protocol (Phone-to-Phone HCE)
 
 Allows one Android phone running `emulation.startPeerShareBroadcast(cardId)` to stream any card directly to another Android phone running `scan.startScan(ScanSessionConfig(acceptPeerTransfer = true))`:
 
