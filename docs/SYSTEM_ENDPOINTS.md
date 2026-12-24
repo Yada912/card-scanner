@@ -34,7 +34,8 @@ Or attach `lifecycle.addObserver(system.activityBridge.attach(this))` on any `Co
 | Property | Interface | Responsibility |
 |---|---|---|
 | `system.hardware` | `NfcHardwareEndpoint` | Probe NFC/HCE/MIFARE capabilities, live adapter state, settings intents, Infinix/XOS tuning tips |
-| `system.scan` | `ScanEndpoint` | Arm/stop tag scanning, raw interactive APDU/frame sessions, scan history |
+| `system.scan` | `ScanEndpoint` | Arm/stop tag scanning (with dedup cooldown & diff-on-scan), save separate copy, raw APDU/frame sessions, scan history |
+| `system.eMoney` | `EMoneyEndpoint` | Read-only e-money balance/metadata reader, snapshots with notes/categories, CSV/Markdown exports, refill app resolution |
 | `system.write` | `WriteEndpoint` | Dry-run checks, write NDEF/MIFARE/Ultralight/NFC-V/raw APDUs, erase, permanent read-only lock |
 | `system.emulation` | `EmulationEndpoint` | Assess HCE feasibility, generate/clone virtual cards, activate/deactivate HCE, 10 quick slots, Peer-Transfer, live APDU logs |
 | `system.vault` | `VaultEndpoint` | CRUD, search/filter/sort, collections, NDEF/block/page edits, revisions & restore, diffing, custom MIFARE keys, stats |
@@ -64,6 +65,23 @@ Or attach `lifecycle.addObserver(system.activityBridge.attach(this))` on any `Co
   - `closeRawTagSession(): SystemResult<Unit>`
   - `observeScanHistory(limit: Int = 50): Flow<List<ScanHistoryEntry>>`
   - `clearScanHistory(): SystemResult<Unit>`
+  - `saveLastScanAsSeparateCopy(customName: String): SystemResult<NfcCard>`
+
+### 2b. `system.eMoney` (`EMoneyEndpoint`)
+- **Streams:** `sessionState: StateFlow<EMoneySessionState>`, `events: SharedFlow<EMoneyEvent>`, `lastCheckedCard: StateFlow<NfcCard?>`, `lastSignatureMatches: StateFlow<List<CardSignatureMatch>>`
+- **Methods:**
+  - `observeEMoneyCards(): Flow<List<NfcCard>>`
+  - `observeBalanceHistory(signatureKey: String? = null, limit: Int = 50): Flow<List<EMoneySnapshot>>`
+  - `startBalanceCheck(continuous: Boolean = true, autoSaveToVault: Boolean = true): SystemResult<Unit>`
+  - `stopBalanceCheck(): SystemResult<Unit>`
+  - `setLowBalanceThreshold(cardId: String, thresholdMinorUnits: Long?): SystemResult<NfcCard>`
+  - `labelEMoneyCard(cardId: String, customName: String): SystemResult<NfcCard>`
+  - `resolveTopUpApps(issuer: EMoneyIssuer, preferredPackage: String? = null, customPackages: Map<String, String> = emptyMap()): List<ResolvedTopUpApp>`
+  - `updateSnapshotMeta(snapshotId: Long, note: String?, category: String?): SystemResult<Unit>`
+  - `exportExpensesCsv(signatureKey: String? = null): SystemResult<String>`
+  - `exportExpensesMarkdown(signatureKey: String? = null): SystemResult<String>`
+  - `exportBalanceReceiptText(cardId: String, includeFullCardNumber: Boolean = false): SystemResult<String>`
+  - `clearBalanceHistory(signatureKey: String? = null): SystemResult<Unit>`
 
 ### 3. `system.write` (`WriteEndpoint`)
 - **Streams:** `sessionState: StateFlow<WriteSessionState>`, `events: SharedFlow<WriteEvent>`
@@ -105,7 +123,7 @@ Or attach `lifecycle.addObserver(system.activityBridge.attach(this))` on any `Co
 
 ### 7. `system.diagnostics` (`DiagnosticsEndpoint`)
 - **Streams:** `events: Flow<List<DiagnosticEvent>>`, `liveEvents: SharedFlow<DiagnosticEvent>`
-- **Methods:** `log(severity, component, message, details)`, `exportDiagnosticReport(includeVaultSummary = true)`, `clearDiagnostics()`
+- **Methods:** `log(severity, component, message, details)`, `exportDiagnosticReport(includeVaultSummary = true, redactSensitiveIds = false)`, `clearDiagnostics()`
 
 ---
 

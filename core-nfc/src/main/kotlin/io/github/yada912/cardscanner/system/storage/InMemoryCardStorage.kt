@@ -5,6 +5,7 @@ import io.github.yada912.cardscanner.model.CardCollection
 import io.github.yada912.cardscanner.model.CardFilter
 import io.github.yada912.cardscanner.model.CardRevision
 import io.github.yada912.cardscanner.model.DiagnosticEvent
+import io.github.yada912.cardscanner.model.EMoneySnapshot
 import io.github.yada912.cardscanner.model.EmulationSlot
 import io.github.yada912.cardscanner.model.MifareKeyEntry
 import io.github.yada912.cardscanner.model.NfcCard
@@ -31,7 +32,9 @@ class InMemoryCardStorage : CardStorage {
     private val apduLogs = mutableListOf<ApduLogEntry>()
     private val scanHistory = mutableListOf<ScanHistoryEntry>()
     private val diagnosticEvents = mutableListOf<DiagnosticEvent>()
+    private val emoneySnapshots = mutableListOf<EMoneySnapshot>()
     private var activeCardId: String? = null
+    private var lastExportEpochMs: Long? = null
 
     private val seq = AtomicLong(1L)
     private val changeTick = MutableStateFlow(0L)
@@ -247,6 +250,54 @@ class InMemoryCardStorage : CardStorage {
     override fun clearDiagnosticEvents() {
         lock.write {
             diagnosticEvents.clear()
+            notifyChanged()
+        }
+    }
+
+    override fun appendEMoneySnapshot(snapshot: EMoneySnapshot): EMoneySnapshot = lock.write {
+        val persisted = snapshot.copy(id = seq.getAndIncrement())
+        emoneySnapshots.add(0, persisted)
+        if (emoneySnapshots.size > 1000) emoneySnapshots.removeAt(emoneySnapshots.lastIndex)
+        notifyChanged()
+        persisted
+    }
+
+    override fun observeEMoneySnapshots(signatureKey: String?, limit: Int): Flow<List<EMoneySnapshot>> =
+        changeTick.map {
+            lock.read {
+                val filtered = if (signatureKey == null) emoneySnapshots else emoneySnapshots.filter { it.signatureKey == signatureKey }
+                filtered.take(limit)
+            }
+        }
+
+    override fun getLatestEMoneySnapshot(signatureKey: String): EMoneySnapshot? = lock.read {
+        emoneySnapshots.firstOrNull { it.signatureKey == signatureKey }
+    }
+
+    override fun updateEMoneySnapshotMeta(snapshotId: Long, note: String?, category: String?): Boolean = lock.write {
+        val idx = emoneySnapshots.indexOfFirst { it.id == snapshotId }
+        if (idx == -1) return@write false
+        val current = emoneySnapshots[idx]
+        emoneySnapshots[idx] = current.copy(
+            note = note?.trim()?.takeIf { it.isNotEmpty() },
+            category = category?.trim()?.takeIf { it.isNotEmpty() },
+        )
+        notifyChanged()
+        true
+    }
+
+    override fun clearEMoneySnapshots(signatureKey: String?) {
+        lock.write {
+            if (signatureKey == null) emoneySnapshots.clear() else emoneySnapshots.removeAll { it.signatureKey == signatureKey }
+            notifyChanged()
+        }
+    }
+
+    override fun getLastExportEpochMs(): Long? = lock.read { lastExportEpochMs }
+
+    override fun setLastExportEpochMs(epochMs: Long) {
+        lock.write {
+            lastExportEpochMs = epochMs
             notifyChanged()
         }
     }

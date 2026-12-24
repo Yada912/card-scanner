@@ -10,6 +10,7 @@ For machine-readable tooling integration, see [`releases.json`](releases.json).
 
 | Version | `versionCode` | Date | Channel | Debug APK | Release APK | Play Store AAB | Notes |
 |---|---|---|---|---|---|---|---|
+| **v0.3.0** | `3` | 2026-12-25 | E-Money Hub + Lab | [`yannfc-multi-tool-v0.3.0-debug.apk`](v0.3.0/yannfc-multi-tool-v0.3.0-debug.apk) (10.9 MB) | [`yannfc-multi-tool-v0.3.0-release-unsigned.apk`](v0.3.0/yannfc-multi-tool-v0.3.0-release-unsigned.apk) (1.6 MB) | [`yannfc-multi-tool-v0.3.0-release-unsigned.aab`](v0.3.0/yannfc-multi-tool-v0.3.0-release-unsigned.aab) (4.0 MB) | [Release Notes](v0.3.0/RELEASE_NOTES.md) |
 | **v0.2.0** | `2` | 2026-12-17 | OLED Compose UI | [`yannfc-multi-tool-v0.2.0-debug.apk`](v0.2.0/yannfc-multi-tool-v0.2.0-debug.apk) (10.3 MB) | [`yannfc-multi-tool-v0.2.0-release-unsigned.apk`](v0.2.0/yannfc-multi-tool-v0.2.0-release-unsigned.apk) (1.5 MB) | [`yannfc-multi-tool-v0.2.0-release-unsigned.aab`](v0.2.0/yannfc-multi-tool-v0.2.0-release-unsigned.aab) (3.6 MB) | [Release Notes](v0.2.0/RELEASE_NOTES.md) |
 | **v0.1.0** | `1` | 2026-12-17 | Headless System | [`card-scanner-v0.1.0-debug.apk`](v0.1.0/card-scanner-v0.1.0-debug.apk) (2.7 MB) | [`card-scanner-v0.1.0-release-unsigned.apk`](v0.1.0/card-scanner-v0.1.0-release-unsigned.apk) (305 KB) | [`card-scanner-v0.1.0-release-unsigned.aab`](v0.1.0/card-scanner-v0.1.0-release-unsigned.aab) (590 KB) | [Release Notes](v0.1.0/RELEASE_NOTES.md) |
 
@@ -29,7 +30,7 @@ For machine-readable tooling integration, see [`releases.json`](releases.json).
 Verify integrity before installing or uploading any build:
 
 ```bash
-cd releases/v0.2.0
+cd releases/v0.3.0
 sha256sum -c SHA256SUMS.txt
 ```
 

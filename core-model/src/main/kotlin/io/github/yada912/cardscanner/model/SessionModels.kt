@@ -1,5 +1,6 @@
 package io.github.yada912.cardscanner.model
 
+import io.github.yada912.cardscanner.model.validation.CardSignatureMatch
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -47,6 +48,7 @@ data class ScanSessionConfig(
     val readMifareUltralightPages: Boolean = true,
     val readNfcVBlocks: Boolean = true,
     val maxNfcVBlocksToRead: Int = 64,
+    val readEMoneyBalance: Boolean = true,
     val probeKnownAids: Boolean = true,
     val customAidsToProbe: List<String> = emptyList(),
     val customApduCommandsHex: List<String> = emptyList(),
@@ -54,6 +56,7 @@ data class ScanSessionConfig(
     val readerPresenceCheckDelayMs: Int? = null,
     val muteReaderSound: Boolean = false,
     val continuousMode: Boolean = true,
+    val dedupCooldownMs: Long = 2000L,
 )
 
 @Serializable
@@ -77,7 +80,10 @@ sealed class ScanEvent {
         val card: NfcCard,
         val savedToVault: Boolean,
         val receivedViaPeerTransfer: Boolean = false,
+        val signatureMatches: List<CardSignatureMatch> = emptyList(),
         val durationMs: Long,
+        val diffCount: Int = 0,
+        val diffSummary: String? = null,
     ) : ScanEvent()
 
     data class ReadFailed(

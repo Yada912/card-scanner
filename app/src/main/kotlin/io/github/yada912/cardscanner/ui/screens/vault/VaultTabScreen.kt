@@ -44,6 +44,9 @@ import io.github.yada912.cardscanner.model.CardSortOrder
 import io.github.yada912.cardscanner.model.NfcCard
 import io.github.yada912.cardscanner.model.SystemResult
 import io.github.yada912.cardscanner.model.VaultStats
+import io.github.yada912.cardscanner.model.analysis.NfcProtocolAnalyzer
+import io.github.yada912.cardscanner.model.assetProfile
+import io.github.yada912.cardscanner.model.validation.CardSignatureMatcher
 import io.github.yada912.cardscanner.system.CardScannerSystem
 import io.github.yada912.cardscanner.ui.components.OledCard
 import io.github.yada912.cardscanner.ui.components.OledDangerButton
@@ -79,6 +82,7 @@ fun VaultTabScreen(
     var favoritesOnly by rememberSaveable { mutableStateOf(false) }
     var hceOnly by rememberSaveable { mutableStateOf(false) }
     var includeArchived by rememberSaveable { mutableStateOf(false) }
+    var smartFilter by rememberSaveable { mutableStateOf("ALL") }
     var selectedCollectionId by rememberSaveable { mutableStateOf<String?>(null) }
 
     val filter = remember(query, favoritesOnly, hceOnly, includeArchived, selectedCollectionId) {
@@ -91,9 +95,17 @@ fun VaultTabScreen(
         )
     }
 
-    val cards by remember(filter) {
+    val rawCards by remember(filter) {
         system.vault.observeCards(filter)
     }.collectAsStateWithLifecycle(initialValue = emptyList())
+    val cards = remember(rawCards, smartFilter) {
+        when (smartFilter) {
+            "EMONEY" -> rawCards.filter { it.eMoney != null }
+            "LABELED" -> rawCards.filter { CardSignatureMatcher.isCustomLabeled(it) }
+            "ASSETS" -> rawCards.filter { it.assetProfile().enabled }
+            else -> rawCards
+        }
+    }
 
     val collections by remember(system) {
         system.vault.observeCollections()
@@ -102,6 +114,7 @@ fun VaultTabScreen(
     var showCreateDraftModal by remember { mutableStateOf(false) }
     var showCreateCollectionModal by remember { mutableStateOf(false) }
     var editingCollection by remember { mutableStateOf<CardCollection?>(null) }
+    var auditReport by remember { mutableStateOf<NfcProtocolAnalyzer.VaultAuditReport?>(null) }
 
     val previewLimit = uiConfig.layouts.vaultPreviewLimit.coerceIn(1, 20)
     val previewCards = cards.take(previewLimit)
@@ -146,6 +159,9 @@ fun VaultTabScreen(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         OledPillChip("Favorites", favoritesOnly, { favoritesOnly = !favoritesOnly }, iconKey = "star", fallbackSymbol = "star")
+                        OledPillChip("E-Money", smartFilter == "EMONEY", { smartFilter = if (smartFilter == "EMONEY") "ALL" else "EMONEY" }, iconKey = "tab_emoney", fallbackSymbol = "banknote")
+                        OledPillChip("Labeled", smartFilter == "LABELED", { smartFilter = if (smartFilter == "LABELED") "ALL" else "LABELED" }, iconKey = "status_signature", fallbackSymbol = "tag")
+                        OledPillChip("Assets", smartFilter == "ASSETS", { smartFilter = if (smartFilter == "ASSETS") "ALL" else "ASSETS" }, iconKey = "action_rollcall", fallbackSymbol = "checklist")
                         OledPillChip("HCE Ready", hceOnly, { hceOnly = !hceOnly }, iconKey = "tab_emulate", fallbackSymbol = "creditcard")
                         OledPillChip("Archived", includeArchived, { includeArchived = !includeArchived }, iconKey = "archive", fallbackSymbol = "archivebox")
                     }
@@ -276,6 +292,59 @@ fun VaultTabScreen(
                         modifier = Modifier.weight(1f),
                         onClick = { navigator.openSubRoute(SubRoute.TransferHub) },
                     )
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    OledOutlinedButton(
+                        text = "Protocol Lab",
+                        iconKey = "action_lab",
+                        fallbackSymbol = "wrench.and.screwdriver",
+                        modifier = Modifier.weight(1f),
+                        onClick = { navigator.openSubRoute(SubRoute.ProtocolLab()) },
+                    )
+                    OledOutlinedButton(
+                        text = "Roll-Call",
+                        iconKey = "action_rollcall",
+                        fallbackSymbol = "checklist",
+                        modifier = Modifier.weight(1f),
+                        onClick = { navigator.openSubRoute(SubRoute.AssetRollCall) },
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+                OledOutlinedButton(
+                    text = "Vault Health & Security Self-Audit",
+                    iconKey = "status_audit",
+                    fallbackSymbol = "shield.checkmark",
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = {
+                        scope.launch {
+                            val all = system.vault.listCards(CardFilter(includeArchived = true)).getOrNull().orEmpty()
+                            val lastBackup = system.vault.getLastExportEpochMs()
+                            auditReport = NfcProtocolAnalyzer.auditVault(all, lastBackup)
+                        }
+                    },
+                )
+            }
+        }
+    }
+
+    auditReport?.let { report ->
+        OledModalDialog("Vault Health Audit", subtitle = "${report.issues.size} advisory finding(s)", onDismiss = { auditReport = null }) {
+            if (report.issues.isEmpty()) {
+                Text("No issues detected — keys, NDEF capacity, and backups look healthy.", style = MaterialTheme.typography.bodySmall, color = palette.accent)
+            } else {
+                report.issues.forEach { issue ->
+                    OledCard(borderColor = if (issue.severity == "WARN") palette.warning else palette.outline) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(issue.cardName, style = MaterialTheme.typography.labelMedium, color = palette.textPrimary)
+                            OledStatusBadge(issue.severity, if (issue.severity == "WARN") palette.warning else palette.textSecondary)
+                        }
+                        Text(issue.title, style = MaterialTheme.typography.bodyMedium, color = palette.textPrimary)
+                        Text(issue.detail, style = MaterialTheme.typography.bodySmall, color = palette.textSecondary)
+                    }
                 }
             }
         }

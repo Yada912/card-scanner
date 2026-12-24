@@ -106,4 +106,5 @@ interface VaultEndpoint {
 
     // Summary stats
     suspend fun getVaultStats(): SystemResult<VaultStats>
+    suspend fun getLastExportEpochMs(): Long?
 }

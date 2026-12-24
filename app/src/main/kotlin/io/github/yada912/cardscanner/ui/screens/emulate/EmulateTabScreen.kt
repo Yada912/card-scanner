@@ -120,6 +120,8 @@ fun EmulateTabScreen(
     var cloneSourceCard by remember { mutableStateOf<NfcCard?>(null) }
     var editProfileCard by remember { mutableStateOf<NfcCard?>(null) }
     var expandedAssessmentId by remember { mutableStateOf<String?>(null) }
+    var replayRuleSeedCmd by remember { mutableStateOf<String?>(null) }
+    val capabilities by system.hardware.capabilities.collectAsStateWithLifecycle()
 
     LaunchedEffect(navigator.preselectedEmulateCardId, vaultCards) {
         val pre = navigator.preselectedEmulateCardId
@@ -249,6 +251,7 @@ fun EmulateTabScreen(
                             "AIDs",
                             card.virtualProfile?.aids?.joinToString(", ").orEmpty().ifBlank { "None" },
                         )
+                        OledKeyValueRow("HCE Routing Mode", capabilities.hceSelectionModeOther)
                         Spacer(Modifier.height(8.dp))
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -323,6 +326,16 @@ fun EmulateTabScreen(
                         }
                     }
                     OledMonospaceBox(text = logText, maxHeight = 200.dp)
+                    if (apduLogs.isNotEmpty() && activeCard != null) {
+                        Spacer(Modifier.height(6.dp))
+                        OledPillChip(
+                            label = "Turn Latest APDU into Replay Rule",
+                            selected = false,
+                            iconKey = "action_add",
+                            fallbackSymbol = "plus",
+                            onClick = { replayRuleSeedCmd = apduLogs.first().commandHex },
+                        )
+                    }
                 }
             }
 
@@ -429,6 +442,42 @@ fun EmulateTabScreen(
                         color = palette.textSecondary,
                     )
                 }
+            }
+        }
+    }
+
+    // Capture-to-Replay Rule Builder Modal
+    replayRuleSeedCmd?.let { seedCmd ->
+        val targetCard = activeCard
+        var matchHex by remember(seedCmd) { mutableStateOf(seedCmd) }
+        var respHex by remember(seedCmd) { mutableStateOf("") }
+        var swHex by remember(seedCmd) { mutableStateOf("9000") }
+        var ruleName by remember(seedCmd) { mutableStateOf("Captured ${seedCmd.take(8)}") }
+        OledModalDialog("Capture → Replay Rule", subtitle = "Bind APDU response onto ${targetCard?.name ?: "active card"}", onDismiss = { replayRuleSeedCmd = null }) {
+            OledTextField(ruleName, { ruleName = it }, "Rule Label")
+            OledTextField(matchHex, { matchHex = it.uppercase() }, "Match Command Hex", monospace = true)
+            OledTextField(respHex, { respHex = it.uppercase() }, "Response Data Hex (optional)", monospace = true)
+            OledTextField(swHex, { swHex = it.uppercase().take(4) }, "Status Word (4 hex)", monospace = true)
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OledOutlinedButton("Cancel", { replayRuleSeedCmd = null }, Modifier.weight(1f))
+                OledPrimaryButton("Add Rule", enabled = targetCard != null && matchHex.isNotBlank(), modifier = Modifier.weight(1f), onClick = {
+                    replayRuleSeedCmd = null
+                    val c = targetCard ?: return@OledPrimaryButton
+                    val existing = c.virtualProfile ?: VirtualCardProfile(aids = listOf("D2760000850101"))
+                    val newRule = ApduRule(
+                        id = UUID.randomUUID().toString(),
+                        name = ruleName.trim().ifBlank { "Replay Rule" },
+                        matchMode = ApduMatchMode.PREFIX,
+                        matchHex = matchHex.trim(),
+                        responseHex = respHex.trim(),
+                        statusWordHex = swHex.trim().ifBlank { "9000" },
+                    )
+                    scope.launch {
+                        system.emulation.updateVirtualProfile(c.id, existing.copy(apduRules = existing.apduRules + newRule))
+                            .onSuccess { navigator.showMessage("Added replay rule '${newRule.name}'") }
+                            .onFailure { navigator.showMessage(it.message, isError = true) }
+                    }
+                })
             }
         }
     }
@@ -663,6 +712,34 @@ private fun CreateVirtualCardDialog(
         subtitle = "EmulationEndpoint.createVirtualCard",
         onDismiss = onDismiss,
     ) {
+        Text("Starter Templates", style = MaterialTheme.typography.labelSmall, color = LocalOledPalette.current.textSecondary)
+        Row(
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            OledPillChip("Type-4 NDEF", false, {
+                name = "Virtual NDEF Tag"
+                mode = VirtualCardMode.TYPE4_NDEF_TAG
+                aidsText = "D2760000850101"
+                ndefText = "Hello from YanNFC Multi Tool"
+                defaultSw = "9000"
+            })
+            OledPillChip("Echo Tester", false, {
+                name = "APDU Echo Sandbox"
+                mode = VirtualCardMode.ISO_DEP_REPLAY
+                aidsText = "F0010203040506"
+                ndefText = ""
+                defaultSw = "9000"
+            })
+            OledPillChip("Demo Loyalty", false, {
+                name = "Demo Loyalty Pass"
+                mode = VirtualCardMode.TYPE4_NDEF_TAG
+                category = CardCategory.CUSTOM
+                aidsText = "D2760000850101"
+                ndefText = "MEMBER:DEMO-001"
+                defaultSw = "9000"
+            })
+        }
         OledTextField(name, { name = it }, "Card Name")
         Row(
             modifier = Modifier.horizontalScroll(rememberScrollState()),

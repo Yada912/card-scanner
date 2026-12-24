@@ -9,6 +9,7 @@ import androidx.compose.runtime.setValue
 import io.github.yada912.cardscanner.model.SystemResult
 import io.github.yada912.cardscanner.model.WriteDryRunReport
 import io.github.yada912.cardscanner.model.WriteRequest
+import io.github.yada912.cardscanner.ui.feedback.FeedbackCue
 
 sealed interface SubRoute {
     data object FullVault : SubRoute
@@ -17,6 +18,8 @@ sealed interface SubRoute {
     data object TransferHub : SubRoute
     data object JsonConfigEditor : SubRoute
     data object RawTagSession : SubRoute
+    data class ProtocolLab(val initialHex: String? = null, val initialCardId: String? = null) : SubRoute
+    data object AssetRollCall : SubRoute
 }
 
 @Stable
@@ -27,6 +30,7 @@ class AppNavigator(
     var subRoute by mutableStateOf<SubRoute?>(null)
     var preselectedCloneCardId by mutableStateOf<String?>(null)
     var preselectedEmulateCardId by mutableStateOf<String?>(null)
+    var selectedEMoneyCardId by mutableStateOf<String?>(null)
     var snackbarMessage by mutableStateOf<String?>(null)
     var snackbarIsError by mutableStateOf(false)
 
@@ -59,6 +63,12 @@ class AppNavigator(
         subRoute = null
     }
 
+    fun navigateToEMoney(cardId: String? = null) {
+        selectedEMoneyCardId = cardId
+        selectedTab = "emoney"
+        subRoute = null
+    }
+
     fun showMessage(message: String, isError: Boolean = false) {
         snackbarMessage = message
         snackbarIsError = isError
@@ -77,4 +87,7 @@ data class PlatformBridge(
     val armDryRunCheck: (request: WriteRequest, onResult: (SystemResult<WriteDryRunReport>) -> Unit) -> Unit,
     val cancelDryRunCheck: () -> Unit,
     val exportDirectoryPath: () -> String,
+    val triggerFeedback: (FeedbackCue, hapticsEnabled: Boolean, soundEnabled: Boolean) -> Unit = { _, _, _ -> },
+    val launchPackage: (packageName: String) -> Boolean = { false },
+    val refreshWidgets: () -> Unit = {},
 )

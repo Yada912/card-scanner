@@ -27,16 +27,17 @@ yannfc-multi-tool
 │                 • CardExportCodec (.nfccard.json, .nfcbundle.json, .nfc, .mfd, .ndef, cardscanner://)
 │                 • CardValidator, CardDiffEngine, EmulationAssessor
 │
-├── :core-nfc     Android Library (minSdk 26 / Android 8.0 → targetSdk 35 / Android 15)
-│                 • 7 Public System Endpoints: hardware, scan, write, emulation, vault, transfer, diagnostics
-│                 • SqliteCardStorage (WAL, revisions, collections, slots, MIFARE key dict, logs)
-│                 • TagReaderEngine, TagWriterEngine, NfcHardwareInspector, NfcActivityBridge
-│                 • CardScannerHceService (HostApduService) + HceRegistrationManager
-│
-└── :app          Pure Black OLED Jetpack Compose UI & Total UI Config Engine
-                  • 5 core tabs: Scan, Write, Emulate, Vault, and System
-                  • Live ui_config.json customization engine & SF-style iconKey registry
-                  • CardScannerApplication, MainActivity NFC/SAF lifecycle hooks & HCE service
+│   ├── :core-nfc     Android Library (minSdk 26 / Android 8.0 → targetSdk 35 / Android 15)
+│   │                 • 8 Public System Endpoints: hardware, scan, eMoney, write, emulation, vault, transfer, diagnostics
+│   │                 • SqliteCardStorage v3 (WAL, e-money snapshots + notes/categories, revisions, collections, slots, keys, logs)
+│   │                 • TagReaderEngine, EMoneyReaderEngine, TagWriterEngine, NfcHardwareInspector, NfcActivityBridge
+│   │                 • CardScannerHceService (HostApduService) + HceRegistrationManager
+│   │
+└── :app              Pure Black OLED Jetpack Compose UI & Total UI Config Engine
+                      • 6 core tabs: Scan, E-Money, Write, Emulate, Vault, and System
+                      • Sub-screens: Protocol Analyzer Lab, Asset Roll-Call, Raw APDU Session, Full Vault, Transfer Hub, MIFARE Keys, JSON Config Editor
+                      • Android System Surfaces: Quick Settings Tile, OLED Home Screen Widget, Launcher App Shortcuts
+                      • Live ui_config.json customization engine, 6 curated presets, haptic feedback engine & SF-style iconKey registry
 ```
 
 ## Hardware & Android HCE Compatibility
@@ -56,7 +57,7 @@ Built and tuned for broad Android 8.0+ (`minSdk = 26`) NFC compatibility, with d
 
 ## Documentation & Releases
 
-- [`releases/`](releases/README.md) — Versioned APK/AAB release catalogue, `releases.json`, and SHA-256 checksums (`v0.2.0` OLED UI & `v0.1.0` headless foundation).
+- [`releases/`](releases/README.md) — Versioned APK/AAB release catalogue, `releases.json`, and SHA-256 checksums (`v0.3.0` E-Money Hub + Protocol Lab, `v0.2.0` OLED UI, `v0.1.0` headless foundation).
 - [`docs/SYSTEM_ENDPOINTS.md`](docs/SYSTEM_ENDPOINTS.md) — Complete reference for integrating any UI/UX (Compose, Views, or external launcher) with the 7 endpoints.
 - [`docs/EXPORT_FORMAT.md`](docs/EXPORT_FORMAT.md) — Wire & file specifications for `.nfccard.json`, `.nfcbundle.json`, AES-256-GCM encryption, Flipper `.nfc`, `.mfd`, `.ndef`, `cardscanner://` URIs, and Peer-Transfer APDUs.
 - [`docs/PLAY_STORE_GUIDE.md`](docs/PLAY_STORE_GUIDE.md) — Step-by-step Play Console Data Safety, NFC policy review, upload keystore signing, and `.aab` publishing guide.

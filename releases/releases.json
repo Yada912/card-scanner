@@ -4,8 +4,60 @@
   "appName": "YanNFC Multi Tool",
   "packageName": "io.github.yada912.cardscanner",
   "license": "PolyForm-Noncommercial-1.0.0",
-  "latest": "0.2.0",
+  "latest": "0.3.0",
   "releases": [
+    {
+      "version": "0.3.0",
+      "tag": "v0.3.0",
+      "versionCode": 3,
+      "releaseDate": "2026-12-25",
+      "channel": "beta-emoney-lab",
+      "minSdk": 26,
+      "targetSdk": 35,
+      "notesPath": "releases/v0.3.0/RELEASE_NOTES.md",
+      "checksumsPath": "releases/v0.3.0/SHA256SUMS.txt",
+      "artifacts": [
+        {
+          "name": "yannfc-multi-tool-v0.3.0-debug.apk",
+          "type": "apk",
+          "buildType": "debug",
+          "signed": true,
+          "applicationId": "io.github.yada912.cardscanner.debug",
+          "sizeBytes": 11410726,
+          "sha256": "dffe7c5f97d51031962ed60294c4c0ed5ea28cd5ae052b6350f982e4de14405b",
+          "path": "releases/v0.3.0/yannfc-multi-tool-v0.3.0-debug.apk"
+        },
+        {
+          "name": "yannfc-multi-tool-v0.3.0-release-unsigned.apk",
+          "type": "apk",
+          "buildType": "release",
+          "signed": false,
+          "applicationId": "io.github.yada912.cardscanner",
+          "sizeBytes": 1665260,
+          "sha256": "e9a381122fb4ed19e8f36f2924cfd0dab4510b7a0e994eacc264a259d89b13d4",
+          "path": "releases/v0.3.0/yannfc-multi-tool-v0.3.0-release-unsigned.apk"
+        },
+        {
+          "name": "yannfc-multi-tool-v0.3.0-release-unsigned.aab",
+          "type": "aab",
+          "buildType": "release",
+          "signed": false,
+          "applicationId": "io.github.yada912.cardscanner",
+          "sizeBytes": 4211242,
+          "sha256": "22330b63f58f4858dc6dad0d369470dd4f69ac9f8d73f097da9f2c5686e25e08",
+          "path": "releases/v0.3.0/yannfc-multi-tool-v0.3.0-release-unsigned.aab"
+        },
+        {
+          "name": "mapping.txt",
+          "type": "r8-mapping",
+          "buildType": "release",
+          "signed": false,
+          "sizeBytes": 38843709,
+          "sha256": "5cd521865366563463e4975f5d3634d4f9120ce92ca1d16373ab7f61ae4a309e",
+          "path": "releases/v0.3.0/mapping.txt"
+        }
+      ]
+    },
     {
       "version": "0.2.0",
       "tag": "v0.2.0",

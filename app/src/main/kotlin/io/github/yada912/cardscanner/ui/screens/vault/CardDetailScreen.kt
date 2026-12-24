@@ -36,15 +36,30 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.yada912.cardscanner.model.AssetProfile
+import io.github.yada912.cardscanner.model.AssetStatus
 import io.github.yada912.cardscanner.model.CardCategory
 import io.github.yada912.cardscanner.model.CardDiff
 import io.github.yada912.cardscanner.model.CardFilter
 import io.github.yada912.cardscanner.model.CardMetadataPatch
 import io.github.yada912.cardscanner.model.CardRevision
+import io.github.yada912.cardscanner.model.EMoneyTopUpRegistry
 import io.github.yada912.cardscanner.model.NfcCard
+import io.github.yada912.cardscanner.model.SignatureMatchStrategy
 import io.github.yada912.cardscanner.model.SystemResult
+import io.github.yada912.cardscanner.model.TapActionType
+import io.github.yada912.cardscanner.model.TapTriggerAction
+import io.github.yada912.cardscanner.model.analysis.NfcProtocolAnalyzer
+import io.github.yada912.cardscanner.model.assetProfile
 import io.github.yada912.cardscanner.model.export.ExportFormat
 import io.github.yada912.cardscanner.model.export.ExportOptions
+import io.github.yada912.cardscanner.model.signatureMatchStrategy
+import io.github.yada912.cardscanner.model.tapTriggerAction
+import io.github.yada912.cardscanner.model.withAssetProfile
+import io.github.yada912.cardscanner.model.withSignatureStrategy
+import io.github.yada912.cardscanner.model.withTapTriggerAction
+import io.github.yada912.cardscanner.ui.components.OledQrCodeBox
+import io.github.yada912.cardscanner.ui.navigation.SubRoute
 import io.github.yada912.cardscanner.system.CardScannerSystem
 import io.github.yada912.cardscanner.ui.components.OledCard
 import io.github.yada912.cardscanner.ui.components.OledDangerButton
@@ -288,15 +303,138 @@ private fun CardOverviewSection(
         }
 
         OledCard {
-            OledSectionHeader("Hardware & Chip Summary")
+            OledSectionHeader("Hardware & Chip Fingerprint")
             Spacer(Modifier.height(6.dp))
-            OledKeyValueRow("UID", card.uidHex ?: "N/A")
+            val fp = remember(card) { NfcProtocolAnalyzer.fingerprintChip(card) }
+            OledKeyValueRow("UID", "${card.uidHex ?: "N/A"} (${fp.uidClass})")
             OledKeyValueRow("Technologies", card.technologies.joinToString(", ") { it.name }.ifBlank { "None" })
-            card.chipSummary?.let { chip ->
-                OledKeyValueRow("Chip", "${chip.chipName} (${chip.family})")
-                chip.manufacturer?.let { OledKeyValueRow("Manufacturer", it) }
-            }
+            OledKeyValueRow("Chip", "${fp.chipName} (${fp.family})")
+            OledKeyValueRow("Stock Clone", fp.clonableOnStockAndroid)
+            OledKeyValueRow("HCE Fit", fp.hceSuitability)
+            Text(fp.magicTagHint, style = MaterialTheme.typography.bodySmall, color = palette.textSecondary)
             OledKeyValueRow("Usage Count", card.usageCount.toString())
+            Spacer(Modifier.height(8.dp))
+            OledOutlinedButton(
+                text = "Open in Protocol Lab →",
+                iconKey = "action_lab",
+                fallbackSymbol = "wrench.and.screwdriver",
+                modifier = Modifier.fillMaxWidth(),
+                onClick = { navigator.openSubRoute(SubRoute.ProtocolLab(initialCardId = card.id)) },
+            )
+        }
+
+        // Signature Strategy, Asset Tracking & Tap-Trigger Action
+        run {
+            var sigStrategy by remember(card.id, card.customFields) { mutableStateOf(card.signatureMatchStrategy()) }
+            val currentAsset = remember(card.id, card.customFields) { card.assetProfile() }
+            var assetEnabled by remember(card.id, card.customFields) { mutableStateOf(currentAsset.enabled) }
+            var assetOwner by remember(card.id, card.customFields) { mutableStateOf(currentAsset.owner) }
+            var assetLocation by remember(card.id, card.customFields) { mutableStateOf(currentAsset.location) }
+            var assetStatus by remember(card.id, card.customFields) { mutableStateOf(currentAsset.status) }
+            val currentTap = remember(card.id, card.customFields) { card.tapTriggerAction() }
+            var tapType by remember(card.id, card.customFields) { mutableStateOf(currentTap.type) }
+            var tapValue by remember(card.id, card.customFields) { mutableStateOf(currentTap.value) }
+            var tapLabel by remember(card.id, card.customFields) { mutableStateOf(currentTap.label) }
+
+            OledCard {
+                OledSectionHeader("Signature Match & Smart Extensions")
+                Spacer(Modifier.height(6.dp))
+                Text("Match Strategy", style = MaterialTheme.typography.labelSmall, color = palette.textSecondary)
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    SignatureMatchStrategy.entries.forEach { st ->
+                        OledPillChip(st.label, sigStrategy == st, { sigStrategy = st })
+                    }
+                }
+                OledDivider()
+                OledSwitchRow("Track as Physical Asset / Key", assetEnabled) { assetEnabled = it }
+                if (assetEnabled) {
+                    OledTextField(assetOwner, { assetOwner = it }, "Owner / Assigned To")
+                    Spacer(Modifier.height(6.dp))
+                    OledTextField(assetLocation, { assetLocation = it }, "Location")
+                    Spacer(Modifier.height(6.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        AssetStatus.entries.forEach { st ->
+                            OledPillChip(st.label, assetStatus == st, { assetStatus = st })
+                        }
+                    }
+                }
+                OledDivider()
+                Text("Local Tap-Trigger Action", style = MaterialTheme.typography.labelSmall, color = palette.textSecondary)
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    TapActionType.entries.forEach { tp ->
+                        OledPillChip(tp.label, tapType == tp, { tapType = tp })
+                    }
+                }
+                if (tapType != TapActionType.NONE) {
+                    OledTextField(tapLabel, { tapLabel = it }, "Action Label")
+                    Spacer(Modifier.height(6.dp))
+                    val valLabel = when (tapType) {
+                        TapActionType.LAUNCH_APP -> "Package Name (e.g. id.bmri.livin)"
+                        TapActionType.COPY_TEXT -> "Text Snippet to Copy"
+                        TapActionType.ACTIVATE_HCE_SLOT -> "Slot Index (1..4)"
+                        TapActionType.SHOW_NOTE -> "Offline Note Text"
+                        TapActionType.NONE -> "Value"
+                    }
+                    OledTextField(tapValue, { tapValue = it }, valLabel)
+                }
+                Spacer(Modifier.height(8.dp))
+                OledPrimaryButton(
+                    text = "Save Smart Config",
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = {
+                        val nextFields = card.customFields
+                            .withSignatureStrategy(sigStrategy)
+                            .withAssetProfile(
+                                AssetProfile(
+                                    enabled = assetEnabled,
+                                    owner = assetOwner,
+                                    location = assetLocation,
+                                    status = assetStatus,
+                                    lastSeenEpochMs = currentAsset.lastSeenEpochMs,
+                                ),
+                            )
+                            .withTapTriggerAction(TapTriggerAction(tapType, tapValue, tapLabel))
+                        scope.launch {
+                            system.vault.updateMetadata(card.id, CardMetadataPatch(customFields = nextFields))
+                                .onSuccess {
+                                    navigator.showMessage("Saved smart card settings")
+                                    onRefresh()
+                                }
+                                .onFailure { navigator.showMessage(it.message, isError = true) }
+                        }
+                    },
+                )
+            }
+        }
+
+        card.eMoney?.let { em ->
+            OledCard(borderColor = palette.accent) {
+                OledSectionHeader("E-Money Summary (Read-Only)")
+                Spacer(Modifier.height(6.dp))
+                OledKeyValueRow("Issuer", em.issuer.displayName)
+                OledKeyValueRow(
+                    "Balance",
+                    EMoneyTopUpRegistry.formatBalance(em.balanceMinorUnits, em.currencyCode),
+                    valueColor = palette.accent,
+                )
+                em.cardNumber?.let {
+                    OledKeyValueRow("Card #", EMoneyTopUpRegistry.maskCardNumber(it))
+                }
+                Spacer(Modifier.height(8.dp))
+                OledOutlinedButton(
+                    text = "Open in E-Money Hub →",
+                    iconKey = "tab_emoney",
+                    fallbackSymbol = "banknote",
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = { navigator.navigateToEMoney(card.id) },
+                )
+            }
         }
 
         if (collections.isNotEmpty()) {
@@ -569,6 +707,7 @@ private fun CardHexDumpSection(
     var allowTrailer by remember { mutableStateOf(false) }
     var allowBlock0 by remember { mutableStateOf(false) }
     var allowSystemPage by remember { mutableStateOf(false) }
+    var showAscii by remember { mutableStateOf(false) }
 
     var editingTarget by remember { mutableStateOf<Triple<String, Int, String>?>(null) }
 
@@ -590,6 +729,7 @@ private fun CardHexDumpSection(
                 Spacer(Modifier.height(6.dp))
                 OledSwitchRow("Allow Sector Trailer Write (unsafe)", allowTrailer) { allowTrailer = it }
                 OledSwitchRow("Allow Block 0 Write (manufacturer)", allowBlock0) { allowBlock0 = it }
+                OledSwitchRow("Show ASCII & Decoders", showAscii) { showAscii = it }
                 Spacer(Modifier.height(8.dp))
                 mc.sectors.forEach { sector ->
                     Text(
@@ -614,10 +754,26 @@ private fun CardHexDumpSection(
                                 color = if (blk.isTrailer || blk.isManufacturerBlock) palette.warning else palette.textSecondary,
                             )
                             Text(
-                                text = blk.dataHex,
+                                text = if (showAscii) NfcProtocolAnalyzer.formatHexAscii(blk.dataHex, 8).lines().firstOrNull() ?: blk.dataHex else blk.dataHex,
                                 style = metrics.monoTextStyle,
                                 color = palette.textPrimary,
                             )
+                        }
+                        if (showAscii && blk.isTrailer) {
+                            val dec = NfcProtocolAnalyzer.decodeMifareAccessBits(blk.dataHex)
+                            Text(
+                                text = "  Access: ${dec.summary}${dec.brickWarning?.let { " · $it" } ?: ""}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (!dec.isValid) palette.error else palette.textSecondary,
+                            )
+                        } else if (showAscii && !blk.isTrailer && !blk.isManufacturerBlock) {
+                            NfcProtocolAnalyzer.decodeMifareValueBlock(blk.dataHex)?.let { vb ->
+                                Text(
+                                    text = "  Value Block: int=${vb.value} addr=0x%02X".format(vb.addressByte),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = palette.accent,
+                                )
+                            }
                         }
                     }
                 }
@@ -679,6 +835,14 @@ private fun CardHexDumpSection(
         var hexInput by remember(kind, index) { mutableStateOf(currentHex) }
         OledModalDialog("Edit $kind #$index", onDismiss = { editingTarget = null }) {
             OledTextField(hexInput, { hexInput = it.uppercase() }, "Hex Data", monospace = true)
+            if (kind == "MC" && ((index + 1) % 4 == 0)) {
+                val dec = remember(hexInput) { NfcProtocolAnalyzer.decodeMifareAccessBits(hexInput) }
+                Text(
+                    text = "${dec.summary}${dec.brickWarning?.let { "\n$it" } ?: ""}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (!dec.isValid || dec.brickWarning != null) palette.error else palette.accent,
+                )
+            }
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OledOutlinedButton("Cancel", { editingTarget = null }, Modifier.weight(1f))
                 OledPrimaryButton(
@@ -938,6 +1102,17 @@ private fun CardExportSection(
         previewOutput?.let { out ->
             Spacer(Modifier.height(10.dp))
             OledMonospaceBox(out, maxHeight = 200.dp)
+            if (out.startsWith("cardscanner://")) {
+                Spacer(Modifier.height(10.dp))
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text("Offline QR Code", style = MaterialTheme.typography.labelSmall, color = palette.textSecondary)
+                    Spacer(Modifier.height(6.dp))
+                    OledQrCodeBox(content = out)
+                }
+            }
         }
     }
 }

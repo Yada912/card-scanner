@@ -60,13 +60,36 @@ class DiagnosticsEndpointImpl(
         _liveEvents.tryEmit(persisted)
     }
 
-    override suspend fun exportDiagnosticReport(includeVaultSummary: Boolean): SystemResult<String> {
-        val recent = storage.observeDiagnosticEvents(100).firstOrNull().orEmpty()
+    private val sensitiveKeys = setOf("uid", "sigKey", "cardId", "cardNumber", "pan")
+    private val hexOrDigitRunRegex = Regex("\\b[0-9A-Fa-f]{8,}\\b|\\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\b")
+
+    private fun redactValue(raw: String): String =
+        if (raw.length <= 4) "****" else "${raw.take(2)}****${raw.takeLast(2)}"
+
+    override suspend fun exportDiagnosticReport(
+        includeVaultSummary: Boolean,
+        redactSensitiveIds: Boolean,
+    ): SystemResult<String> {
+        val rawRecent = storage.observeDiagnosticEvents(100).firstOrNull().orEmpty()
+        val recent = if (!redactSensitiveIds) {
+            rawRecent
+        } else {
+            rawRecent.map { ev ->
+                val redactedDetails = ev.details.mapValues { (k, v) ->
+                    if (k in sensitiveKeys) redactValue(v) else v.replace(hexOrDigitRunRegex) { redactValue(it.value) }
+                }
+                val redactedMsg = ev.message.replace(hexOrDigitRunRegex) { redactValue(it.value) }
+                ev.copy(message = redactedMsg, details = redactedDetails)
+            }
+        }
+        val activeId = storage.getActiveEmulationCardId()?.let {
+            if (redactSensitiveIds) redactValue(it) else it
+        }
         val report = DiagnosticReportPayload(
             generatedAtEpochMs = System.currentTimeMillis(),
             appInfo = appInfoProvider(),
             capabilities = capabilitiesProvider(),
-            activeEmulationCardId = storage.getActiveEmulationCardId(),
+            activeEmulationCardId = activeId,
             vaultStats = if (includeVaultSummary) storage.getVaultStats() else null,
             recentEvents = recent,
         )

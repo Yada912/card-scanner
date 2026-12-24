@@ -43,6 +43,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.unit.sp
+import io.github.yada912.cardscanner.model.codec.QrCodeEncoder
 import io.github.yada912.cardscanner.ui.icons.SfIcon
 import io.github.yada912.cardscanner.ui.theme.LocalOledMetrics
 import io.github.yada912.cardscanner.ui.theme.LocalOledPalette
@@ -679,6 +685,52 @@ fun OledModalDialog(
 }
 
 @Composable
+fun OledQrCodeBox(
+    content: String,
+    modifier: Modifier = Modifier,
+    size: Dp = 210.dp,
+) {
+    val palette = LocalOledPalette.current
+    val metrics = LocalOledMetrics.current
+    val matrix = androidx.compose.runtime.remember(content) { QrCodeEncoder.encode(content) }
+    val shape = RoundedCornerShape(metrics.cornerRadius)
+    if (matrix == null) {
+        OledCard(modifier = modifier) {
+            Text(
+                text = "Payload too large for offline QR (${content.length} bytes, max ~367).",
+                style = MaterialTheme.typography.bodySmall,
+                color = palette.warning,
+            )
+        }
+        return
+    }
+    Box(
+        modifier = modifier
+            .size(size)
+            .clip(shape)
+            .background(Color.White)
+            .border(metrics.outlineWidth, palette.outline, shape)
+            .padding(10.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(modifier = Modifier.size(size - 20.dp)) {
+            val moduleSize = this.size.minDimension / matrix.size.toFloat()
+            for (y in 0 until matrix.size) {
+                for (x in 0 until matrix.size) {
+                    if (matrix.get(x, y)) {
+                        drawRect(
+                            color = Color.Black,
+                            topLeft = Offset(x * moduleSize, y * moduleSize),
+                            size = Size(moduleSize + 0.35f, moduleSize + 0.35f),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
 fun OledBottomNavBar(
     selectedTab: String,
     onSelectTab: (String) -> Unit,
@@ -689,6 +741,9 @@ fun OledBottomNavBar(
     val visibleTabs = config.navigation.order.filter {
         it in config.navigation.order && it !in config.navigation.hiddenTabs
     }.ifEmpty { listOf("system") }
+    val dense6 = visibleTabs.size >= 6
+    val showLabels = config.navigation.showLabels &&
+        !(dense6 && config.navigation.compactNavAutoHideLabels && config.typography.textScale > 1.15f)
 
     Column(
         modifier = Modifier
@@ -699,7 +754,7 @@ fun OledBottomNavBar(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 6.dp, vertical = if (config.navigation.showLabels) 6.dp else 10.dp),
+                .padding(horizontal = if (dense6) 4.dp else 6.dp, vertical = if (showLabels) 6.dp else 10.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -708,6 +763,7 @@ fun OledBottomNavBar(
                 val tint = if (selected) palette.accent else palette.textSecondary
                 val (label, iconKey, fallback) = when (tabId) {
                     "scan" -> Triple("Scan", "tab_scan", "wave.3.right.circle")
+                    "emoney" -> Triple("E-Money", "tab_emoney", "banknote")
                     "write" -> Triple("Write", "tab_write", "square.and.pencil")
                     "emulate" -> Triple("Emulate", "tab_emulate", "creditcard.fill")
                     "vault" -> Triple("Vault", "tab_vault", "externaldrive.fill")
@@ -727,15 +783,21 @@ fun OledBottomNavBar(
                         fallbackSymbol = fallback,
                         contentDescription = label,
                         tint = tint,
-                        size = 20.dp,
+                        size = if (dense6) 19.dp else 20.dp,
                     )
-                    if (config.navigation.showLabels) {
+                    if (showLabels) {
                         Text(
                             text = label,
-                            style = MaterialTheme.typography.labelSmall,
+                            style = if (dense6) {
+                                MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, letterSpacing = (-0.1).sp)
+                            } else {
+                                MaterialTheme.typography.labelSmall
+                            },
                             color = tint,
                             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
                             maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }

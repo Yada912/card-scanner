@@ -10,6 +10,8 @@ import io.github.yada912.cardscanner.model.CardFilter
 import io.github.yada912.cardscanner.model.CardRevision
 import io.github.yada912.cardscanner.model.DiagnosticEvent
 import io.github.yada912.cardscanner.model.DiagnosticSeverity
+import io.github.yada912.cardscanner.model.EMoneyIssuer
+import io.github.yada912.cardscanner.model.EMoneySnapshot
 import io.github.yada912.cardscanner.model.EmulationSlot
 import io.github.yada912.cardscanner.model.MifareKeyEntry
 import io.github.yada912.cardscanner.model.NfcCard
@@ -184,11 +186,39 @@ class SqliteCardStorage(
             """.trimIndent(),
         )
 
+        createEMoneySnapshotsTable(db)
         seedDefaultKeys(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        // Schema version 1 baseline
+        if (oldVersion < 2) {
+            createEMoneySnapshotsTable(db)
+        }
+        if (oldVersion < 3) {
+            runCatching { db.execSQL("ALTER TABLE emoney_snapshots ADD COLUMN note TEXT") }
+            runCatching { db.execSQL("ALTER TABLE emoney_snapshots ADD COLUMN category TEXT") }
+        }
+    }
+
+    private fun createEMoneySnapshotsTable(db: SQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS emoney_snapshots (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                card_id TEXT,
+                signature_key TEXT NOT NULL,
+                issuer TEXT NOT NULL,
+                card_number TEXT,
+                balance_minor_units INTEGER NOT NULL,
+                delta_minor_units INTEGER,
+                currency_code TEXT NOT NULL,
+                timestamp INTEGER NOT NULL,
+                note TEXT,
+                category TEXT
+            )
+            """.trimIndent(),
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_emoney_sig_time ON emoney_snapshots(signature_key, timestamp DESC)")
     }
 
     private fun seedDefaultKeys(db: SQLiteDatabase) {
@@ -686,6 +716,105 @@ class SqliteCardStorage(
         notifyChanged()
     }
 
+    override fun appendEMoneySnapshot(snapshot: EMoneySnapshot): EMoneySnapshot {
+        val cv = ContentValues().apply {
+            put("card_id", snapshot.cardId)
+            put("signature_key", snapshot.signatureKey)
+            put("issuer", snapshot.issuer.name)
+            put("card_number", snapshot.cardNumber)
+            put("balance_minor_units", snapshot.balanceMinorUnits)
+            if (snapshot.deltaMinorUnits != null) {
+                put("delta_minor_units", snapshot.deltaMinorUnits)
+            } else {
+                putNull("delta_minor_units")
+            }
+            put("currency_code", snapshot.currencyCode)
+            put("timestamp", snapshot.timestampEpochMs)
+            put("note", snapshot.note)
+            put("category", snapshot.category)
+        }
+        val id = writableDatabase.insert("emoney_snapshots", null, cv)
+        notifyChanged()
+        return snapshot.copy(id = id)
+    }
+
+    override fun observeEMoneySnapshots(signatureKey: String?, limit: Int): Flow<List<EMoneySnapshot>> =
+        changeTick.map { readEMoneySnapshots(signatureKey, limit) }
+
+    override fun getLatestEMoneySnapshot(signatureKey: String): EMoneySnapshot? =
+        readEMoneySnapshots(signatureKey, 1).firstOrNull()
+
+    private fun readEMoneySnapshots(signatureKey: String?, limit: Int): List<EMoneySnapshot> {
+        val list = mutableListOf<EMoneySnapshot>()
+        val sql = if (signatureKey != null) {
+            "SELECT id, card_id, signature_key, issuer, card_number, balance_minor_units, delta_minor_units, currency_code, timestamp, note, category FROM emoney_snapshots WHERE signature_key = ? ORDER BY timestamp DESC, id DESC LIMIT ?"
+        } else {
+            "SELECT id, card_id, signature_key, issuer, card_number, balance_minor_units, delta_minor_units, currency_code, timestamp, note, category FROM emoney_snapshots ORDER BY timestamp DESC, id DESC LIMIT ?"
+        }
+        val args = if (signatureKey != null) {
+            arrayOf(signatureKey, limit.toString())
+        } else {
+            arrayOf(limit.toString())
+        }
+        readableDatabase.rawQuery(sql, args).use { cursor ->
+            while (cursor.moveToNext()) {
+                val issuer = runCatching { EMoneyIssuer.valueOf(cursor.getString(3)) }
+                    .getOrDefault(EMoneyIssuer.UNKNOWN_EMONEY)
+                list += EMoneySnapshot(
+                    id = cursor.getLong(0),
+                    cardId = if (cursor.isNull(1)) null else cursor.getString(1),
+                    signatureKey = cursor.getString(2),
+                    issuer = issuer,
+                    cardNumber = if (cursor.isNull(4)) null else cursor.getString(4),
+                    balanceMinorUnits = cursor.getLong(5),
+                    deltaMinorUnits = if (cursor.isNull(6)) null else cursor.getLong(6),
+                    currencyCode = cursor.getString(7),
+                    timestampEpochMs = cursor.getLong(8),
+                    note = if (cursor.isNull(9)) null else cursor.getString(9),
+                    category = if (cursor.isNull(10)) null else cursor.getString(10),
+                )
+            }
+        }
+        return list
+    }
+
+    override fun updateEMoneySnapshotMeta(snapshotId: Long, note: String?, category: String?): Boolean {
+        val cv = ContentValues().apply {
+            put("note", note?.trim()?.takeIf { it.isNotEmpty() })
+            put("category", category?.trim()?.takeIf { it.isNotEmpty() })
+        }
+        val rows = writableDatabase.update("emoney_snapshots", cv, "id = ?", arrayOf(snapshotId.toString()))
+        if (rows > 0) notifyChanged()
+        return rows > 0
+    }
+
+    override fun clearEMoneySnapshots(signatureKey: String?) {
+        if (signatureKey == null) {
+            writableDatabase.delete("emoney_snapshots", null, null)
+        } else {
+            writableDatabase.delete("emoney_snapshots", "signature_key = ?", arrayOf(signatureKey))
+        }
+        notifyChanged()
+    }
+
+    override fun getLastExportEpochMs(): Long? {
+        readableDatabase.rawQuery(
+            "SELECT value FROM kv_state WHERE key = ? LIMIT 1",
+            arrayOf(KEY_LAST_EXPORT_EPOCH),
+        ).use { cursor ->
+            return if (cursor.moveToFirst()) cursor.getString(0)?.toLongOrNull() else null
+        }
+    }
+
+    override fun setLastExportEpochMs(epochMs: Long) {
+        val cv = ContentValues().apply {
+            put("key", KEY_LAST_EXPORT_EPOCH)
+            put("value", epochMs.toString())
+        }
+        writableDatabase.insertWithOnConflict("kv_state", null, cv, SQLiteDatabase.CONFLICT_REPLACE)
+        notifyChanged()
+    }
+
     override fun getVaultStats(): VaultStats {
         val all = listCards(CardFilter(includeArchived = true))
         val colCount = readableDatabase.rawQuery("SELECT COUNT(*) FROM collections", null).use {
@@ -711,7 +840,8 @@ class SqliteCardStorage(
 
     companion object {
         const val DEFAULT_DB_NAME = "card_scanner.db"
-        const val DB_VERSION = 1
+        const val DB_VERSION = 3
         private const val KEY_ACTIVE_EMULATION_CARD = "active_emulation_card_id"
+        private const val KEY_LAST_EXPORT_EPOCH = "last_export_epoch_ms"
     }
 }

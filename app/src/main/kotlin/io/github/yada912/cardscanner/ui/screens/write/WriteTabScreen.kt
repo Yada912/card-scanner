@@ -12,6 +12,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -35,9 +39,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.yada912.cardscanner.model.CardCategory
 import io.github.yada912.cardscanner.model.CardFilter
+import io.github.yada912.cardscanner.model.CardOrigin
+import io.github.yada912.cardscanner.model.MifareUltralightVariant
 import io.github.yada912.cardscanner.model.NdefRecordModel
 import io.github.yada912.cardscanner.model.NfcTechnology
+import io.github.yada912.cardscanner.model.ParsedNdefPayload
+import io.github.yada912.cardscanner.model.SectorAuthStatus
 import io.github.yada912.cardscanner.model.SystemResult
 import io.github.yada912.cardscanner.model.WriteDryRunReport
 import io.github.yada912.cardscanner.model.WriteEvent
@@ -45,7 +54,9 @@ import io.github.yada912.cardscanner.model.WriteMode
 import io.github.yada912.cardscanner.model.WriteOptions
 import io.github.yada912.cardscanner.model.WriteRequest
 import io.github.yada912.cardscanner.model.WriteSessionState
+import io.github.yada912.cardscanner.model.analysis.NfcProtocolAnalyzer
 import io.github.yada912.cardscanner.model.codec.NdefCodec
+import io.github.yada912.cardscanner.model.codec.NdefPayloadBuilder
 import io.github.yada912.cardscanner.system.CardScannerSystem
 import io.github.yada912.cardscanner.ui.components.OledCard
 import io.github.yada912.cardscanner.ui.components.OledDangerButton
@@ -109,6 +120,26 @@ fun WriteTabScreen(
     var lastWriteEventText by remember { mutableStateOf("Idle — configure payload and arm NFC write") }
     var lastWriteEventError by remember { mutableStateOf(false) }
 
+    var batchMode by rememberSaveable { mutableStateOf(false) }
+    var batchCount by rememberSaveable { mutableIntStateOf(0) }
+    var showSaveTemplateDialog by remember { mutableStateOf(false) }
+    var showNtagHelper by rememberSaveable { mutableStateOf(false) }
+
+    val templateCards = remember(vaultCards) { vaultCards.filter { it.origin == CardOrigin.TEMPLATE } }
+
+    fun expandBatchRecords(base: List<NdefRecordModel>, index: Int): List<NdefRecordModel> =
+        base.map { rec ->
+            when (val p = rec.parsed) {
+                is ParsedNdefPayload.Text -> if (p.text.contains("{{index}}")) {
+                    NdefPayloadBuilder.text(p.text.replace("{{index}}", "%03d".format(index)), p.languageCode)
+                } else rec
+                is ParsedNdefPayload.Uri -> if (p.uri.contains("{{index}}")) {
+                    NdefPayloadBuilder.uri(p.uri.replace("{{index}}", "%03d".format(index)))
+                } else rec
+                else -> rec
+            }
+        }
+
     var dryRunWaiting by remember { mutableStateOf(false) }
     var dryRunReport by remember { mutableStateOf<WriteDryRunReport?>(null) }
     var dryRunError by remember { mutableStateOf<String?>(null) }
@@ -128,6 +159,12 @@ fun WriteTabScreen(
                     lastWriteEventError = false
                     val r = event.result
                     lastWriteEventText = "Completed ${r.mode}: ${r.bytesOrBlocksWritten} units, verified=${r.verified} (${r.durationMs}ms)"
+                    if (batchMode && modeIndex == 0 && !useRawSequence && queuedRecords.isNotEmpty()) {
+                        batchCount++
+                        val nextRecs = expandBatchRecords(queuedRecords.toList(), batchCount + 1)
+                        system.write.armWriteNdefRecords(nextRecs, writeOptions)
+                        lastWriteEventText = "Batch #$batchCount written — armed for tag #${batchCount + 1}"
+                    }
                 }
                 is WriteEvent.Failed -> {
                     lastWriteEventError = true
@@ -287,6 +324,37 @@ fun WriteTabScreen(
                                 }
                                 Spacer(Modifier.height(8.dp))
 
+                                if (templateCards.isNotEmpty() || queuedRecords.isNotEmpty()) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .horizontalScroll(rememberScrollState()),
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    ) {
+                                        if (queuedRecords.isNotEmpty()) {
+                                            OledPillChip(
+                                                label = "Save Template",
+                                                selected = false,
+                                                iconKey = "action_save",
+                                                fallbackSymbol = "square.and.arrow.down",
+                                                onClick = { showSaveTemplateDialog = true },
+                                            )
+                                        }
+                                        templateCards.forEach { tpl ->
+                                            OledPillChip(
+                                                label = "Tpl: ${tpl.name}",
+                                                selected = false,
+                                                onClick = {
+                                                    queuedRecords.clear()
+                                                    queuedRecords.addAll(tpl.ndefRecords)
+                                                    navigator.showMessage("Loaded template '${tpl.name}'")
+                                                },
+                                            )
+                                        }
+                                    }
+                                    Spacer(Modifier.height(8.dp))
+                                }
+
                                 if (queuedRecords.isEmpty()) {
                                     Text(
                                         text = "Queue Text, URI, Wi-Fi, vCard, MIME, AAR, External, or Smart Poster records.",
@@ -383,6 +451,64 @@ fun WriteTabScreen(
                             OledSwitchRow("Verify after write", writeOptions.verifyAfterWrite) {
                                 writeOptions = writeOptions.copy(verifyAfterWrite = it)
                             }
+                            if (!useRawSequence) {
+                                OledSwitchRow("Batch multi-tag mode ({{index}})", batchMode) {
+                                    batchMode = it
+                                    if (!it) batchCount = 0
+                                }
+                                if (batchMode) {
+                                    Text(
+                                        text = "Written in batch: $batchCount · Use {{index}} in Text/URI for auto-numbering.",
+                                        style = metrics.monoTextStyle,
+                                        color = palette.accent,
+                                    )
+                                }
+                            } else {
+                                Spacer(Modifier.height(6.dp))
+                                OledPillChip(
+                                    label = if (showNtagHelper) "Hide NTAG21x Config" else "NTAG21x Safe Config",
+                                    selected = showNtagHelper,
+                                    onClick = { showNtagHelper = !showNtagHelper },
+                                )
+                                if (showNtagHelper) {
+                                    var ntagVariant by remember { mutableStateOf(MifareUltralightVariant.NTAG_215) }
+                                    var ntagPwd by remember { mutableStateOf("12345678") }
+                                    var ntagPack by remember { mutableStateOf("ABCD") }
+                                    Spacer(Modifier.height(6.dp))
+                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        listOf(
+                                            MifareUltralightVariant.NTAG_213,
+                                            MifareUltralightVariant.NTAG_215,
+                                            MifareUltralightVariant.NTAG_216,
+                                        ).forEach { v ->
+                                            OledPillChip(v.displayName, ntagVariant == v, { ntagVariant = v })
+                                        }
+                                    }
+                                    Spacer(Modifier.height(6.dp))
+                                    OledTextField(ntagPwd, { ntagPwd = it.uppercase().take(8) }, "4-byte Password (8 hex)", monospace = true)
+                                    Spacer(Modifier.height(6.dp))
+                                    OledTextField(ntagPack, { ntagPack = it.uppercase().take(4) }, "2-byte PACK (4 hex)", monospace = true)
+                                    Spacer(Modifier.height(6.dp))
+                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        OledPillChip("Load READ_CNT", false, {
+                                            rawTech = NfcTechnology.NFC_A
+                                            rawCommandsText = NfcProtocolAnalyzer.NtagConfigBuilder.readCounterCommandHex()
+                                        })
+                                        OledPillChip("Load PWD Setup", false, {
+                                            val cmds = NfcProtocolAnalyzer.NtagConfigBuilder.buildPasswordProtectCommands(
+                                                ntagVariant, ntagPwd, ntagPack, 4,
+                                            )
+                                            if (cmds != null) {
+                                                rawTech = NfcTechnology.NFC_A
+                                                rawCommandsText = cmds.joinToString("\n")
+                                                navigator.showMessage("Loaded reversible PWD commands for ${ntagVariant.displayName}")
+                                            } else {
+                                                navigator.showMessage("Enter 8 hex chars for PWD & 4 for PACK", isError = true)
+                                            }
+                                        })
+                                    }
+                                }
+                            }
                             Spacer(Modifier.height(10.dp))
                             OledPrimaryButton(
                                 text = if (useRawSequence) "Arm Raw Command Write" else "Arm NDEF Write",
@@ -396,7 +522,12 @@ fun WriteTabScreen(
                                             val req = buildCurrentRequest() ?: return@launch
                                             system.write.armWrite(req)
                                         } else {
-                                            system.write.armWriteNdefRecords(queuedRecords.toList(), writeOptions)
+                                            val recs = if (batchMode) {
+                                                expandBatchRecords(queuedRecords.toList(), batchCount + 1)
+                                            } else {
+                                                queuedRecords.toList()
+                                            }
+                                            system.write.armWriteNdefRecords(recs, writeOptions)
                                         }
                                         res.onFailure { navigator.showMessage(it.message, isError = true) }
                                     }
@@ -450,6 +581,32 @@ fun WriteTabScreen(
                                         else -> "None"
                                     },
                                 )
+                                selected.mifareClassic?.let { mc ->
+                                    Spacer(Modifier.height(8.dp))
+                                    Text("SECTOR READ COVERAGE (${mc.sectors.count { it.authStatus != SectorAuthStatus.AUTH_FAILED && it.authStatus != SectorAuthStatus.NOT_ATTEMPTED }}/${mc.sectorCount})", style = MaterialTheme.typography.labelSmall, color = palette.textSecondary)
+                                    Spacer(Modifier.height(6.dp))
+                                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        mc.sectors.chunked(8).forEach { row ->
+                                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                                row.forEach { sec ->
+                                                    val ok = sec.authStatus != SectorAuthStatus.AUTH_FAILED && sec.authStatus != SectorAuthStatus.NOT_ATTEMPTED
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .size(28.dp)
+                                                            .clip(RoundedCornerShape(4.dp))
+                                                            .background(if (ok) palette.accent.copy(alpha = 0.22f) else palette.background)
+                                                            .border(1.dp, if (ok) palette.accent else palette.outline, RoundedCornerShape(4.dp)),
+                                                        contentAlignment = Alignment.Center,
+                                                    ) {
+                                                        Text(sec.index.toString(), style = metrics.monoTextStyle, color = if (ok) palette.accent else palette.textSecondary)
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                    Spacer(Modifier.height(4.dp))
+                                    Text("Block 0 / UID cloning requires a Gen2/CUID magic blank tag.", style = MaterialTheme.typography.labelSmall, color = palette.warning)
+                                }
                             }
                             Spacer(Modifier.height(8.dp))
                             OledDivider()
@@ -626,16 +783,52 @@ fun WriteTabScreen(
                         OledKeyValueRow("Target UID", report.targetUidHex ?: "N/A")
                         OledKeyValueRow("Technologies", report.targetTechnologies.joinToString { it.name })
                         if (report.requiredBytes != null || report.availableBytes != null) {
+                            val reqB = report.requiredBytes ?: 0
+                            val availB = (report.availableBytes ?: 0).coerceAtLeast(1)
+                            val frac = (reqB.toFloat() / availB.toFloat()).coerceIn(0f, 1f)
                             OledKeyValueRow(
                                 "Capacity",
                                 "${report.requiredBytes ?: "?"} / ${report.availableBytes ?: "?"} bytes",
                             )
+                            Spacer(Modifier.height(4.dp))
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(6.dp)
+                                    .clip(RoundedCornerShape(3.dp))
+                                    .background(palette.background)
+                                    .border(1.dp, palette.outline, RoundedCornerShape(3.dp)),
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth(frac)
+                                        .fillMaxHeight()
+                                        .background(if (reqB > availB) palette.error else palette.accent),
+                                )
+                            }
                         }
                         report.warnings.forEach { warn ->
                             Text("WARN: $warn", style = MaterialTheme.typography.bodySmall, color = palette.warning)
                         }
                         report.blockingIssues.forEach { issue ->
                             Text("BLOCK: $issue", style = MaterialTheme.typography.bodySmall, color = palette.error)
+                        }
+                        if (report.isCompatible) {
+                            Spacer(Modifier.height(10.dp))
+                            OledPrimaryButton(
+                                text = "Looks Good — Arm Write Now",
+                                iconKey = "tab_write",
+                                fallbackSymbol = "square.and.pencil",
+                                modifier = Modifier.fillMaxWidth(),
+                                onClick = {
+                                    val req = buildCurrentRequest() ?: return@OledPrimaryButton
+                                    scope.launch {
+                                        system.write.armWrite(req)
+                                            .onSuccess { navigator.showMessage("Armed write — tap target tag") }
+                                            .onFailure { navigator.showMessage(it.message, isError = true) }
+                                    }
+                                },
+                            )
                         }
                     }
                 }
@@ -663,6 +856,35 @@ fun WriteTabScreen(
                     editingIndex = null
                 },
             )
+        }
+    }
+
+    if (showSaveTemplateDialog) {
+        var tplName by remember { mutableStateOf("") }
+        OledModalDialog("Save NDEF Payload Template", subtitle = "${queuedRecords.size} record(s)", onDismiss = { showSaveTemplateDialog = false }) {
+            OledTextField(tplName, { tplName = it }, "Template Name (e.g. Guest Wi-Fi)")
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OledOutlinedButton("Cancel", { showSaveTemplateDialog = false }, Modifier.weight(1f))
+                OledPrimaryButton(
+                    text = "Save",
+                    enabled = tplName.isNotBlank(),
+                    modifier = Modifier.weight(1f),
+                    onClick = {
+                        showSaveTemplateDialog = false
+                        scope.launch {
+                            system.vault.createDraftCard(
+                                name = tplName.trim(),
+                                category = CardCategory.SMART_TAG,
+                                ndefRecords = queuedRecords.toList(),
+                                notes = "Saved NDEF payload template",
+                            ).onSuccess { created ->
+                                system.vault.saveCard(created.copy(origin = CardOrigin.TEMPLATE), "save_template")
+                                navigator.showMessage("Saved template '${created.name}'")
+                            }.onFailure { navigator.showMessage(it.message, isError = true) }
+                        }
+                    },
+                )
+            }
         }
     }
 

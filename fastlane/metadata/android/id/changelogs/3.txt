@@ -1,0 +1,6 @@
+- Menambahkan E-Money Hub khusus baca-saja (Mandiri e-Money, BCA Flazz, BRI BRIZZI, BNI TapCash, JakCard, KMT, FeliCa Jepang, SG EZ-Link, HK Octopus, metadata EMV)
+- Menambahkan ringkasan portofolio, rekap 30 hari, catatan/kategori snapshot, ekspor CSV/Markdown, pin aplikasi isi ulang, dan laporan probe JSON
+- Menambahkan pengenalan tanda tangan kartu dengan strategi pencocokan, rincian skor, badge diff, dan Simpan sebagai Salinan Terpisah
+- Menambahkan Protocol Analyzer Lab offline (BER-TLV, peta byte NDEF, Access Bits MIFARE, SW1SW2), QR code offline, dan impor/ekspor kamus kunci .dic
+- Menambahkan penulisan batch NDEF, template, matriks sektor MIFARE, konfigurasi aman NTAG21x, dan aturan replay HCE dari log APDU
+- Menambahkan Roll-Call aset, aksi pemicu lokal, Audit Kesehatan Vault, umpan balik getar/suara, preset tema, serta Tile, Widget OLED, dan Pintasan Aplikasi

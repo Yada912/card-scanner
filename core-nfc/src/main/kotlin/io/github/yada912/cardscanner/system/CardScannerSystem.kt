@@ -7,6 +7,7 @@ import io.github.yada912.cardscanner.model.AppReleaseInfo
 import io.github.yada912.cardscanner.model.HardwareCapabilities
 import io.github.yada912.cardscanner.model.hce.VirtualCardEngine
 import io.github.yada912.cardscanner.system.endpoints.DiagnosticsEndpoint
+import io.github.yada912.cardscanner.system.endpoints.EMoneyEndpoint
 import io.github.yada912.cardscanner.system.endpoints.EmulationEndpoint
 import io.github.yada912.cardscanner.system.endpoints.NfcHardwareEndpoint
 import io.github.yada912.cardscanner.system.endpoints.ScanEndpoint
@@ -15,12 +16,14 @@ import io.github.yada912.cardscanner.system.endpoints.VaultEndpoint
 import io.github.yada912.cardscanner.system.endpoints.WriteEndpoint
 import io.github.yada912.cardscanner.system.hce.HceRegistrationManager
 import io.github.yada912.cardscanner.system.impl.DiagnosticsEndpointImpl
+import io.github.yada912.cardscanner.system.impl.EMoneyEndpointImpl
 import io.github.yada912.cardscanner.system.impl.EmulationEndpointImpl
 import io.github.yada912.cardscanner.system.impl.NfcHardwareEndpointImpl
 import io.github.yada912.cardscanner.system.impl.ScanEndpointImpl
 import io.github.yada912.cardscanner.system.impl.TransferEndpointImpl
 import io.github.yada912.cardscanner.system.impl.VaultEndpointImpl
 import io.github.yada912.cardscanner.system.impl.WriteEndpointImpl
+import io.github.yada912.cardscanner.system.nfc.EMoneyReaderEngine
 import io.github.yada912.cardscanner.system.nfc.NfcActivityBridge
 import io.github.yada912.cardscanner.system.nfc.NfcHardwareInspector
 import io.github.yada912.cardscanner.system.nfc.TagReaderEngine
@@ -60,6 +63,7 @@ class CardScannerSystem private constructor(
     )
 
     private lateinit var scanImpl: ScanEndpointImpl
+    private lateinit var eMoneyImpl: EMoneyEndpointImpl
     private lateinit var writeImpl: WriteEndpointImpl
     private lateinit var emulationImpl: EmulationEndpointImpl
 
@@ -80,13 +84,25 @@ class CardScannerSystem private constructor(
             scope = scope,
             activeEngineRef = activeVirtualEngineRef,
         )
-        scanImpl = ScanEndpointImpl(
+        val sharedEMoneyReader = EMoneyReaderEngine()
+        eMoneyImpl = EMoneyEndpointImpl(
+            context = appContext,
             storage = storage,
             hardware = hardwareImpl,
-            readerEngine = TagReaderEngine(),
+            eMoneyReader = sharedEMoneyReader,
             activityBridge = activityBridge,
             diagnostics = diagnosticsImpl,
             scope = scope,
+            onStopConflictingScan = { scanImpl.resetIdleWithoutBridgeChange() },
+        )
+        scanImpl = ScanEndpointImpl(
+            storage = storage,
+            hardware = hardwareImpl,
+            readerEngine = TagReaderEngine(sharedEMoneyReader),
+            activityBridge = activityBridge,
+            diagnostics = diagnosticsImpl,
+            scope = scope,
+            onStopConflictingEMoney = { eMoneyImpl.resetIdleWithoutBridgeChange() },
         )
         writeImpl = WriteEndpointImpl(
             storage = storage,
@@ -101,6 +117,7 @@ class CardScannerSystem private constructor(
     val appInfo: AppReleaseInfo get() = hardwareImpl.getAppReleaseInfo()
     val hardware: NfcHardwareEndpoint get() = hardwareImpl
     val scan: ScanEndpoint get() = scanImpl
+    val eMoney: EMoneyEndpoint get() = eMoneyImpl
     val write: WriteEndpoint get() = writeImpl
     val emulation: EmulationEndpoint get() = emulationImpl
     val vault: VaultEndpoint = VaultEndpointImpl(storage) { updated ->
@@ -111,6 +128,7 @@ class CardScannerSystem private constructor(
 
     private fun routeDiscoveredTag(tag: Tag) {
         if (writeImpl.onTagDiscovered(tag)) return
+        if (eMoneyImpl.onTagDiscovered(tag)) return
         scanImpl.onTagDiscovered(tag)
     }
 

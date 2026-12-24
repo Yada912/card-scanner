@@ -9,7 +9,9 @@ import android.nfc.tech.NfcF
 import android.nfc.tech.NfcV
 import android.nfc.tech.TagTechnology
 import io.github.yada912.cardscanner.model.ApduExchange
+import io.github.yada912.cardscanner.model.CardFilter
 import io.github.yada912.cardscanner.model.DiagnosticSeverity
+import io.github.yada912.cardscanner.model.EMoneySnapshot
 import io.github.yada912.cardscanner.model.ErrorCode
 import io.github.yada912.cardscanner.model.NfcCard
 import io.github.yada912.cardscanner.model.NfcTechnology
@@ -19,7 +21,13 @@ import io.github.yada912.cardscanner.model.ScanSessionConfig
 import io.github.yada912.cardscanner.model.ScanSessionState
 import io.github.yada912.cardscanner.model.SystemResult
 import io.github.yada912.cardscanner.model.apdu.ApduResponse
+import io.github.yada912.cardscanner.model.assetProfile
 import io.github.yada912.cardscanner.model.codec.HexCodec
+import io.github.yada912.cardscanner.model.validation.CardDiffEngine
+import io.github.yada912.cardscanner.model.validation.CardSignatureMatch
+import io.github.yada912.cardscanner.model.validation.CardSignatureMatcher
+import io.github.yada912.cardscanner.model.validation.SignatureMatchLevel
+import io.github.yada912.cardscanner.model.withAssetLastSeen
 import io.github.yada912.cardscanner.system.endpoints.DiagnosticsEndpoint
 import io.github.yada912.cardscanner.system.endpoints.NfcHardwareEndpoint
 import io.github.yada912.cardscanner.system.endpoints.ScanEndpoint
@@ -37,6 +45,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.UUID
 import java.util.concurrent.atomic.AtomicReference
 
 class ScanEndpointImpl(
@@ -46,6 +55,7 @@ class ScanEndpointImpl(
     private val activityBridge: NfcActivityBridge,
     private val diagnostics: DiagnosticsEndpoint,
     private val scope: CoroutineScope,
+    private val onStopConflictingEMoney: () -> Unit = {},
 ) : ScanEndpoint {
 
     private val _sessionState = MutableStateFlow(ScanSessionState.IDLE)
@@ -57,8 +67,14 @@ class ScanEndpointImpl(
     private val _lastScannedCard = MutableStateFlow<NfcCard?>(null)
     override val lastScannedCard: StateFlow<NfcCard?> = _lastScannedCard.asStateFlow()
 
+    private val _lastSignatureMatches = MutableStateFlow<List<CardSignatureMatch>>(emptyList())
+    override val lastSignatureMatches: StateFlow<List<CardSignatureMatch>> = _lastSignatureMatches.asStateFlow()
+
     private var activeConfig: ScanSessionConfig = ScanSessionConfig()
     private val rawTagRef = AtomicReference<Tag?>(null)
+    private val lastFreshCardRef = AtomicReference<NfcCard?>(null)
+    private var lastScannedUid: String? = null
+    private var lastScannedAtMs: Long = 0L
     private var openRawTechType: NfcTechnology? = null
     private var openRawTech: TagTechnology? = null
     private var rawTimeoutMs: Int = 5000
@@ -71,6 +87,7 @@ class ScanEndpointImpl(
         if (!caps.isNfcEnabled) {
             return SystemResult.failure(ErrorCode.NFC_DISABLED, "NFC adapter is turned off")
         }
+        onStopConflictingEMoney()
         closeHeldRawTech()
         activeConfig = config
         _sessionState.value = ScanSessionState.ARMED_WAITING_FOR_TAG
@@ -88,6 +105,12 @@ class ScanEndpointImpl(
         return SystemResult.success(Unit)
     }
 
+    internal fun resetIdleWithoutBridgeChange() {
+        closeHeldRawTech()
+        rawTagRef.set(null)
+        _sessionState.value = ScanSessionState.IDLE
+    }
+
     override suspend fun openRawTagSession(timeoutMs: Int): SystemResult<Unit> {
         val caps = hardware.capabilities.value
         if (!caps.hasNfcHardware) {
@@ -96,6 +119,7 @@ class ScanEndpointImpl(
         if (!caps.isNfcEnabled) {
             return SystemResult.failure(ErrorCode.NFC_DISABLED, "NFC adapter is turned off")
         }
+        onStopConflictingEMoney()
         closeHeldRawTech()
         rawTagRef.set(null)
         rawTimeoutMs = timeoutMs
@@ -176,6 +200,27 @@ class ScanEndpointImpl(
         return SystemResult.success(Unit)
     }
 
+    override suspend fun saveLastScanAsSeparateCopy(customName: String): SystemResult<NfcCard> {
+        val clean = customName.trim()
+        if (clean.isEmpty()) {
+            return SystemResult.failure(ErrorCode.VALIDATION_FAILED, "Card name cannot be empty")
+        }
+        val source = lastFreshCardRef.get() ?: _lastScannedCard.value
+            ?: return SystemResult.failure(ErrorCode.CARD_NOT_FOUND, "No recent scan available to save")
+        val now = System.currentTimeMillis()
+        val copy = source.copy(
+            id = UUID.randomUUID().toString(),
+            name = clean,
+            createdAtEpochMs = now,
+            updatedAtEpochMs = now,
+            lastUsedAtEpochMs = now,
+            usageCount = 1,
+        )
+        val saved = storage.upsertCard(copy, revisionReason = null)
+        _lastScannedCard.value = saved
+        return SystemResult.success(saved)
+    }
+
     internal fun onTagDiscovered(tag: Tag): Boolean {
         val state = _sessionState.value
         if (state == ScanSessionState.RAW_SESSION_OPEN) {
@@ -194,6 +239,17 @@ class ScanEndpointImpl(
         }
 
         val config = activeConfig
+        val tapUidHex = tag.id?.let { HexCodec.encode(it) }?.ifEmpty { null }
+        val tapNow = System.currentTimeMillis()
+        if (config.continuousMode && config.dedupCooldownMs > 0L &&
+            tapUidHex != null && tapUidHex == lastScannedUid &&
+            (tapNow - lastScannedAtMs) < config.dedupCooldownMs
+        ) {
+            return true
+        }
+        lastScannedUid = tapUidHex
+        lastScannedAtMs = tapNow
+
         scope.launch(Dispatchers.IO) {
             _sessionState.value = ScanSessionState.READING_TAG
             val uidHex = tag.id?.let { HexCodec.encode(it) }?.ifEmpty { null }
@@ -209,11 +265,90 @@ class ScanEndpointImpl(
             when (res) {
                 is SystemResult.Success -> {
                     val out = res.data
-                    val finalCard = if (config.autoSaveToVault) {
-                        storage.upsertCard(out.card, revisionReason = null)
+                    lastFreshCardRef.set(out.card)
+                    val vaultCards = storage.listCards(CardFilter(includeArchived = false))
+                    val matches = CardSignatureMatcher.findMatches(out.card, vaultCards)
+                    _lastSignatureMatches.value = matches
+
+                    val exactMatch = matches.firstOrNull { it.matchLevel == SignatureMatchLevel.EXACT_CARD }
+                    val matchedVaultCard = exactMatch?.let { storage.getCard(it.matchedCardId) }
+                    val mergedCard = if (matchedVaultCard != null) {
+                        val mergedEMoney = out.card.eMoney?.copy(
+                            lowBalanceThresholdMinorUnits = matchedVaultCard.eMoney?.lowBalanceThresholdMinorUnits,
+                        ) ?: matchedVaultCard.eMoney
+                        val nextFields = if (matchedVaultCard.assetProfile().enabled) {
+                            matchedVaultCard.customFields.withAssetLastSeen(now)
+                        } else {
+                            matchedVaultCard.customFields
+                        }
+                        out.card.copy(
+                            id = matchedVaultCard.id,
+                            name = matchedVaultCard.name,
+                            origin = matchedVaultCard.origin,
+                            category = matchedVaultCard.category,
+                            notes = matchedVaultCard.notes,
+                            tags = matchedVaultCard.tags,
+                            favorite = matchedVaultCard.favorite,
+                            archived = matchedVaultCard.archived,
+                            colorHex = matchedVaultCard.colorHex,
+                            iconKey = matchedVaultCard.iconKey,
+                            customFields = nextFields,
+                            createdAtEpochMs = matchedVaultCard.createdAtEpochMs,
+                            updatedAtEpochMs = now,
+                            lastUsedAtEpochMs = now,
+                            usageCount = matchedVaultCard.usageCount + 1,
+                            virtualProfile = matchedVaultCard.virtualProfile,
+                            sourceCardId = matchedVaultCard.sourceCardId,
+                            eMoney = mergedEMoney,
+                        )
                     } else {
-                        out.card
+                        out.card.copy(lastUsedAtEpochMs = now, usageCount = 1)
                     }
+
+                    val (diffCount, diffSummary) = if (matchedVaultCard != null) {
+                        val diff = CardDiffEngine.diff(matchedVaultCard, mergedCard)
+                        val meaningful = diff.changes.filterNot {
+                            it.path == "name" || it.path == "updatedAtEpochMs"
+                        }
+                        val balChanged = matchedVaultCard.eMoney?.balanceMinorUnits != null &&
+                            mergedCard.eMoney?.balanceMinorUnits != null &&
+                            matchedVaultCard.eMoney?.balanceMinorUnits != mergedCard.eMoney?.balanceMinorUnits
+                        val count = meaningful.size + if (balChanged) 1 else 0
+                        val summary = when {
+                            count == 0 -> "UNCHANGED"
+                            balChanged && meaningful.isEmpty() -> "BALANCE CHANGED"
+                            count == 1 -> "1 FIELD CHANGED"
+                            else -> "$count CHANGES"
+                        }
+                        count to summary
+                    } else {
+                        0 to null
+                    }
+
+                    val finalCard = if (config.autoSaveToVault) {
+                        storage.upsertCard(mergedCard, revisionReason = null)
+                    } else {
+                        mergedCard
+                    }
+
+                    finalCard.eMoney?.let { em ->
+                        val sigKey = CardSignatureMatcher.computeSignatureKey(finalCard)
+                        val prevSnap = storage.getLatestEMoneySnapshot(sigKey)
+                        val delta = prevSnap?.let { em.balanceMinorUnits - it.balanceMinorUnits }
+                        storage.appendEMoneySnapshot(
+                            EMoneySnapshot(
+                                cardId = if (config.autoSaveToVault) finalCard.id else matchedVaultCard?.id,
+                                signatureKey = sigKey,
+                                issuer = em.issuer,
+                                cardNumber = em.cardNumber,
+                                balanceMinorUnits = em.balanceMinorUnits,
+                                deltaMinorUnits = delta,
+                                currencyCode = em.currencyCode,
+                                timestampEpochMs = now,
+                            ),
+                        )
+                    }
+
                     _lastScannedCard.value = finalCard
                     storage.appendScanHistory(
                         ScanHistoryEntry(
@@ -221,7 +356,7 @@ class ScanEndpointImpl(
                             uidHex = finalCard.uidHex,
                             chipName = finalCard.chipSummary?.chipName,
                             technologies = finalCard.technologies,
-                            savedCardId = if (config.autoSaveToVault) finalCard.id else null,
+                            savedCardId = if (config.autoSaveToVault) finalCard.id else matchedVaultCard?.id,
                             summary = "${finalCard.name} (${finalCard.technologies.joinToString(",")})",
                         ),
                     )
@@ -230,7 +365,10 @@ class ScanEndpointImpl(
                             card = finalCard,
                             savedToVault = config.autoSaveToVault,
                             receivedViaPeerTransfer = out.receivedViaPeerTransfer,
+                            signatureMatches = matches,
                             durationMs = elapsed,
+                            diffCount = diffCount,
+                            diffSummary = diffSummary,
                         ),
                     )
                     diagnostics.log(

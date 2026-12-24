@@ -66,7 +66,10 @@ class TransferEndpointImpl(
         return runCatching {
             CardExportCodec.exportBundle(cards, collections, options)
         }.fold(
-            onSuccess = { SystemResult.success(it) },
+            onSuccess = {
+                storage.setLastExportEpochMs(System.currentTimeMillis())
+                SystemResult.success(it)
+            },
             onFailure = { SystemResult.failure(ErrorCode.EXPORT_FAILED, "Bundle export failed: ${it.message}", it.message) },
         )
     }

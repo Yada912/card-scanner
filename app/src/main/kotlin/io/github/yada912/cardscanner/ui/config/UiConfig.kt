@@ -12,10 +12,12 @@ data class UiConfig(
     val geometry: GeometryConfig = GeometryConfig(),
     val layouts: LayoutsConfig = LayoutsConfig(),
     val navigation: NavigationConfig = NavigationConfig(),
+    val feedback: FeedbackConfig = FeedbackConfig(),
+    val eMoney: EMoneyUiConfig = EMoneyUiConfig(),
     val icons: Map<String, String> = defaultIcons(),
 ) {
     companion object {
-        val KNOWN_TABS = listOf("scan", "write", "emulate", "vault", "system")
+        val KNOWN_TABS = listOf("scan", "emoney", "write", "emulate", "vault", "system")
         val VALID_LAYOUT_MODES = setOf("grid-2col", "grid-3col", "list-compact", "list-detailed")
         val VALID_DENSITIES = setOf("compact", "comfortable", "spacious")
         val VALID_HEADER_ALIGNMENTS = setOf("left", "center")
@@ -24,10 +26,15 @@ data class UiConfig(
 
         fun defaultIcons(): Map<String, String> = linkedMapOf(
             "tab_scan" to "wave.3.right.circle",
+            "tab_emoney" to "banknote",
             "tab_write" to "square.and.pencil",
             "tab_emulate" to "creditcard.fill",
             "tab_vault" to "externaldrive.fill",
             "tab_system" to "gearshape.fill",
+            "action_topup" to "arrow.up.right.square",
+            "action_receipt" to "doc.text",
+            "status_signature" to "tag",
+            "status_low_balance" to "bell",
             "action_clone" to "doc.on.doc",
             "action_erase" to "trash",
             "action_lock" to "lock.fill",
@@ -56,6 +63,12 @@ data class UiConfig(
             "status_ready" to "checkmark.circle",
             "status_warn" to "exclamationmark.triangle",
             "status_error" to "xmark.circle",
+            "action_qr" to "qrcode",
+            "action_lab" to "wrench.and.screwdriver",
+            "action_rollcall" to "checklist",
+            "action_trigger" to "bolt.fill",
+            "status_audit" to "shield.checkmark",
+            "info_chip" to "cpu",
         )
     }
 }
@@ -106,6 +119,20 @@ data class NavigationConfig(
     val hiddenTabs: List<String> = emptyList(),
     val showLabels: Boolean = true,
     val headerAlignment: String = "left",
+    val startTab: String = "scan",
+    val compactNavAutoHideLabels: Boolean = true,
+)
+
+@Serializable
+data class FeedbackConfig(
+    val hapticsEnabled: Boolean = true,
+    val soundEnabled: Boolean = false,
+)
+
+@Serializable
+data class EMoneyUiConfig(
+    val customTopUpPackages: Map<String, String> = emptyMap(),
+    val autoRouteOnNfcTap: Boolean = false,
 )
 
 object UiConfigCodec {
@@ -231,6 +258,9 @@ object UiConfigValidator {
         }
         if (config.navigation.headerAlignment !in UiConfig.VALID_HEADER_ALIGNMENTS) {
             errors += "navigation.headerAlignment must be 'left' or 'center'"
+        }
+        if (config.navigation.startTab !in UiConfig.KNOWN_TABS) {
+            errors += "navigation.startTab must be one of ${UiConfig.KNOWN_TABS}"
         }
 
         if (knownSymbolNames.isNotEmpty()) {

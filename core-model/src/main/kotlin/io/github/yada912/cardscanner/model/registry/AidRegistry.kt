@@ -44,10 +44,15 @@ object AidRegistry {
         KnownAidEntry("A0000005272101", "Yubico OATH", "IDENTITY"),
         KnownAidEntry("A000000151000000", "GlobalPlatform Card Manager", "PLATFORM"),
         // Regional Indonesian smartcard / transit identifiers (read-only AID recognition)
+        KnownAidEntry("0000000000000001", "Mandiri e-Money (8B AID)", "TRANSIT", probeByDefault = false),
         KnownAidEntry("00000000000001", "Mandiri e-Money / Generic Prepaid", "TRANSIT", probeByDefault = false),
+        KnownAidEntry("A000000341000101", "BNI TapCash (CEPAS)", "TRANSIT", probeByDefault = false),
         KnownAidEntry("A000000003000000", "BNI TapCash / JavaCard Applet", "TRANSIT", probeByDefault = false),
+        KnownAidEntry("A0000000180F0000018001", "BCA Flazz (Gen 1/2)", "TRANSIT", probeByDefault = false),
+        KnownAidEntry("A000000018434D", "BCA Flazz (Gen 2)", "TRANSIT", probeByDefault = false),
         KnownAidEntry("4252495A5A49", "BRI BRIZZI", "TRANSIT", probeByDefault = false),
         KnownAidEntry("F0464C415A5A", "BCA Flazz", "TRANSIT", probeByDefault = false),
+        KnownAidEntry("D360000001000001", "Bank DKI JakCard", "TRANSIT", probeByDefault = false),
     )
 
     val KNOWN_FELICA_SYSTEM_CODES: List<KnownFeliCaSystemCode> = listOf(

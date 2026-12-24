@@ -3,4 +3,13 @@
     <string name="app_name">YanNFC Multi Tool</string>
     <string name="hce_service_description">YanNFC Multi Tool Virtual NFC Card &amp; Peer Transfer</string>
     <string name="hce_aid_group_description">Virtual NDEF, Custom ISO-DEP, and YanNFC Multi Tool Peer AIDs</string>
+    <string name="shortcut_emoney_short">E-Money</string>
+    <string name="shortcut_emoney_long">Check E-Money Balance</string>
+    <string name="shortcut_scan_short">Scan</string>
+    <string name="shortcut_scan_long">Start NFC Scan</string>
+    <string name="shortcut_emulate_short">Emulate</string>
+    <string name="shortcut_emulate_long">Open HCE Emulation</string>
+    <string name="shortcut_vault_short">Vault</string>
+    <string name="shortcut_vault_long">Open Card Vault</string>
+    <string name="quick_tile_label">YanNFC E-Money</string>
 </resources>

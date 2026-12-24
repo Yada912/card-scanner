@@ -68,6 +68,7 @@ import io.github.yada912.cardscanner.ui.components.OledSwitchRow
 import io.github.yada912.cardscanner.ui.components.OledTextField
 import io.github.yada912.cardscanner.ui.components.OledTopHeader
 import io.github.yada912.cardscanner.ui.config.UiConfig
+import io.github.yada912.cardscanner.ui.config.UiConfigPresets
 import io.github.yada912.cardscanner.ui.config.UiConfigRepository
 import io.github.yada912.cardscanner.ui.config.UiConfigValidationResult
 import io.github.yada912.cardscanner.ui.config.UiConfigValidator
@@ -160,6 +161,16 @@ private fun DiagnosticsSubSection(
     var livePulse by remember { mutableStateOf<String?>(null) }
     var reportPreview by remember { mutableStateOf<String?>(null) }
     var showLogModal by remember { mutableStateOf(false) }
+    var redactIds by rememberSaveable { mutableStateOf(true) }
+    var componentFilter by rememberSaveable { mutableStateOf("ALL") }
+    var severityFilter by rememberSaveable { mutableStateOf("ALL") }
+
+    val filteredEvents = remember(events, componentFilter, severityFilter) {
+        events.filter { ev ->
+            (componentFilter == "ALL" || ev.component.equals(componentFilter, ignoreCase = true)) &&
+                (severityFilter == "ALL" || ev.severity.name == severityFilter)
+        }
+    }
 
     LaunchedEffect(system) {
         system.diagnostics.liveEvents.collect { ev ->
@@ -208,7 +219,9 @@ private fun DiagnosticsSubSection(
         item {
             OledCard {
                 OledSectionHeader("Diagnostic Actions")
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(6.dp))
+                OledSwitchRow("Redact UIDs & Card #s in Export", redactIds) { redactIds = it }
+                Spacer(Modifier.height(6.dp))
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OledPrimaryButton(
                         text = "Export Report",
@@ -217,7 +230,10 @@ private fun DiagnosticsSubSection(
                         modifier = Modifier.weight(1f),
                         onClick = {
                             scope.launch {
-                                system.diagnostics.exportDiagnosticReport(includeVaultSummary = true)
+                                system.diagnostics.exportDiagnosticReport(
+                                    includeVaultSummary = true,
+                                    redactSensitiveIds = redactIds,
+                                )
                                     .onSuccess { reportPreview = it }
                                     .onFailure { navigator.showMessage(it.message, isError = true) }
                             }
@@ -251,17 +267,32 @@ private fun DiagnosticsSubSection(
         }
 
         item {
-            OledSectionHeader("Live Event Feed (${events.size})")
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                OledSectionHeader("Live Event Feed (${filteredEvents.size}/${events.size})")
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    listOf("ALL", "Scan", "EMoney", "Write", "HCE", "Transfer").forEach { comp ->
+                        OledPillChip(comp, componentFilter == comp, { componentFilter = comp })
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("ALL", "INFO", "WARN", "ERROR").forEach { sev ->
+                        OledPillChip(sev, severityFilter == sev, { severityFilter = sev })
+                    }
+                }
+            }
         }
 
-        if (events.isEmpty()) {
+        if (filteredEvents.isEmpty()) {
             item {
                 OledCard {
-                    Text("No diagnostic events recorded.", style = MaterialTheme.typography.bodySmall, color = palette.textSecondary)
+                    Text("No diagnostic events match filter.", style = MaterialTheme.typography.bodySmall, color = palette.textSecondary)
                 }
             }
         } else {
-            items(events, key = { it.id }) { ev ->
+            items(filteredEvents, key = { it.id }) { ev ->
                 DiagnosticEventRow(event = ev, timeFmt = timeFmt)
             }
         }
@@ -405,6 +436,59 @@ private fun UiEngineSubSection(
                         navigator.showMessage("Reset UI config to OLED defaults")
                     },
                 )
+            }
+        }
+
+        // 0. Curated 1-Tap Presets + Live Mini Preview
+        item {
+            OledCard(borderColor = palette.accent.copy(alpha = 0.7f)) {
+                OledSectionHeader("Live Preview & 1-Tap Presets")
+                Spacer(Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column {
+                        Text("YanNFC Multi Tool", style = MaterialTheme.typography.titleMedium, color = palette.textPrimary)
+                        Text("UID: 91920BB3 · OLED", style = metrics.monoTextStyle, color = palette.textSecondary)
+                    }
+                    OledStatusBadge("READY", palette.accent)
+                }
+                Spacer(Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    UiConfigPresets.ALL.forEach { preset ->
+                        OledPillChip(
+                            label = preset.title,
+                            selected = config.theme.accent.equals(preset.config.theme.accent, ignoreCase = true) &&
+                                config.navigation.startTab == preset.config.navigation.startTab,
+                            onClick = {
+                                configRepository.update { preset.config }
+                                navigator.showMessage("Applied preset '${preset.title}'")
+                            },
+                        )
+                    }
+                }
+            }
+        }
+
+        // 0b. Feedback & E-Money Defaults
+        item {
+            OledCard {
+                OledSectionHeader("Feedback & E-Money Preferences")
+                Spacer(Modifier.height(6.dp))
+                OledSwitchRow("Tactile Haptic Feedback", config.feedback.hapticsEnabled) { en ->
+                    configRepository.update { it.copy(feedback = it.feedback.copy(hapticsEnabled = en)) }
+                }
+                OledSwitchRow("Short Audio Tone Cues", config.feedback.soundEnabled) { en ->
+                    configRepository.update { it.copy(feedback = it.feedback.copy(soundEnabled = en)) }
+                }
+                OledSwitchRow("Auto-Route E-Money Taps to Hub", config.eMoney.autoRouteOnNfcTap) { en ->
+                    configRepository.update { it.copy(eMoney = it.eMoney.copy(autoRouteOnNfcTap = en)) }
+                }
             }
         }
 
@@ -651,6 +735,20 @@ private fun UiEngineSubSection(
                 Spacer(Modifier.height(6.dp))
                 OledSwitchRow("Show Bottom Tab Labels", config.navigation.showLabels) { show ->
                     configRepository.update { it.copy(navigation = it.navigation.copy(showLabels = show)) }
+                }
+                OledSwitchRow("Auto-Hide 6-Tab Labels on Large Text", config.navigation.compactNavAutoHideLabels) { auto ->
+                    configRepository.update { it.copy(navigation = it.navigation.copy(compactNavAutoHideLabels = auto)) }
+                }
+                Text("Default Start Tab", style = MaterialTheme.typography.labelSmall, color = palette.textSecondary)
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    UiConfig.KNOWN_TABS.forEach { tab ->
+                        OledPillChip(tab.uppercase(), config.navigation.startTab == tab, {
+                            configRepository.update { it.copy(navigation = it.navigation.copy(startTab = tab)) }
+                        })
+                    }
                 }
                 Text("Header Title Alignment", style = MaterialTheme.typography.labelSmall, color = palette.textSecondary)
                 Row(

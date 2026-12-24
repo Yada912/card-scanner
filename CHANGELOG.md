@@ -5,6 +5,31 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-12-25
+
+### Added
+- **Read-Only E-Money Hub (`emoney` tab, `system.eMoney`):**
+  - Strictly read-only balance & metadata decoders for **Mandiri e-Money**, **BNI TapCash (CEPAS + logs)**, **BCA Flazz (Gen 1/2)**, **BRI BRIZZI**, **Bank DKI JakCard**, **KMT Commuter Line**, **Japan FeliCa Transit IC** (Suica/PASMO/ICOCA/Kitaca/TOICA/SUGOCA with terminal hints), **Singapore EZ-Link (CEPAS 2.0)**, **Hong Kong Octopus (FeliCa 0x0117)**, and **EMV Bank Card public metadata** (PPSE/AID/label — explicitly noting balances live server-side).
+  - Multi-card portfolio summary by currency with 30-day top-up vs. spend rollups, low-balance alert threshold, receipt export, interactive balance sparkline, per-snapshot category & memo notes (SQLite v3 migration), and **CSV / Markdown** logbook exports.
+  - Smart refill app launcher with **Copy # & Open**, per-card **Pin Preferred App**, custom app mapping in `ui_config.json`, and **Unknown Card Read-Only Probe Report JSON** copy/viewer.
+- **Card Signature Recognition & Smart Extensions (`CardSignatureMatcher`, `CardCustomExtensions`):**
+  - Weighted matching with custom-label preservation, tap-to-expand score breakdown, inline **What Changed?** diff pill on repeat scans, **Save as Separate Copy** for cloned fobs sharing UIDs, and per-card match strategy pinning (`AUTO`, `UID_AND_TECH`, `EMONEY_CARD_NO`, `NDEF_HASH`, `AID_SET`).
+  - Optional **Physical Asset / Key Inventory** tracking + **Asset Roll-Call** pack-check screen, and local offline **Tap-Trigger Actions** (`LAUNCH_APP`, `COPY_TEXT`, `ACTIVATE_HCE_SLOT`, `SHOW_NOTE`).
+- **Offline Protocol Analyzer Lab, QR Sharing & Vault Health (`NfcProtocolAnalyzer`, `QrCodeEncoder`):**
+  - New **Protocol Lab** screen (`BER-TLV Tree`, `NDEF Byte-Map`, `MIFARE Access Bits & Value Block` + brick warning, `ISO 7816 / DESFire SW1SW2` decoder, and chip fingerprinting).
+  - Pure-Kotlin zero-dependency **Offline QR Code generator** for `cardscanner://` compact URIs (Versions 1–12, ECC-L).
+  - Dual-column **Hex + ASCII** viewer with inline MIFARE Access Bits/Value Block decoders and brick warnings in Card Detail, `.dic` keylist import/export, smart Vault filters (`E-Money`, `Labeled`, `Assets`), and **Vault Health & Security Self-Audit**.
+- **Scan, Write & Emulation Power Upgrades:**
+  - Tactile **Feedback Engine** (haptics + optional short tones, configurable in `ui_config.json`), antenna delay slider, continuous dedup cooldown, APDU presets + SW1SW2 decoding + **Inspect TLV** in Raw Tag Session.
+  - Saved **NDEF Payload Templates**, **Batch Multi-Tag Writer** (`{{index}}`), byte-budget progress bar + chained **Dry-Run → Arm Write**, **MIFARE Classic sector coverage matrix**, and **NTAG21x safe password/counter command builder**.
+  - HCE **Starter Templates**, **Capture-to-Replay Rule Builder** from live APDU logs, and live `hceSelectionModeOther` routing readout.
+- **System Surfaces & UI Config Presets:**
+  - 6 curated 1-tap presets (`OLED Signal Green`, `Tactical Amber`, `Terminal Cyan`, `Stealth Monochrome`, `Commuter / E-Money`, `High-Legibility`), live mini-preview, `startTab`, 6-tab compact nav auto-hide labels, and Diagnostics component/severity filters + **Redact UIDs & Card #s**.
+  - **Quick Settings Tile** (`YanNfcQuickTileService`), **Pure Black OLED Home Screen Widget** (`EMoneyWidgetProvider`), and 4 static **Launcher App Shortcuts**.
+
+### Fixed
+- Kept `Fare` transaction label backward-compatible for Japan FeliCa blocks with generic terminal byte `0x00` while adding rail/bus/POS hints when present.
+
 ## [0.2.0] - 2026-12-17
 
 ### Added

@@ -122,4 +122,13 @@ class UiConfigTest {
             assertTrue("Default iconKey '$key' -> '$symbolName' missing from SfIconRegistry", symbolName in known)
         }
     }
+
+    @Test
+    fun allCuratedPresetsPassValidation() {
+        val known = SfIconRegistry.allSymbols.keys
+        io.github.yada912.cardscanner.ui.config.UiConfigPresets.ALL.forEach { preset ->
+            val res = UiConfigValidator.validateConfig(preset.config, known)
+            assertTrue("Preset '${preset.id}' failed validation: ${res.errors}", res.isValid)
+        }
+    }
 }

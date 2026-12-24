@@ -1,0 +1,4 @@
+dffe7c5f97d51031962ed60294c4c0ed5ea28cd5ae052b6350f982e4de14405b  yannfc-multi-tool-v0.3.0-debug.apk
+e9a381122fb4ed19e8f36f2924cfd0dab4510b7a0e994eacc264a259d89b13d4  yannfc-multi-tool-v0.3.0-release-unsigned.apk
+22330b63f58f4858dc6dad0d369470dd4f69ac9f8d73f097da9f2c5686e25e08  yannfc-multi-tool-v0.3.0-release-unsigned.aab
+5cd521865366563463e4975f5d3634d4f9120ce92ca1d16373ab7f61ae4a309e  mapping.txt

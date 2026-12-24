@@ -98,6 +98,7 @@ data class NfcCard(
     val nfcBarcode: NfcBarcodeData? = null,
     val virtualProfile: VirtualCardProfile? = null,
     val sourceCardId: String? = null,
+    val eMoney: EMoneyData? = null,
 )
 
 @Serializable

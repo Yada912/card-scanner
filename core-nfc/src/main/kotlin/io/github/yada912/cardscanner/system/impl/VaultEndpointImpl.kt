@@ -453,4 +453,6 @@ class VaultEndpointImpl(
 
     override suspend fun getVaultStats(): SystemResult<VaultStats> =
         SystemResult.success(storage.getVaultStats())
+
+    override suspend fun getLastExportEpochMs(): Long? = storage.getLastExportEpochMs()
 }

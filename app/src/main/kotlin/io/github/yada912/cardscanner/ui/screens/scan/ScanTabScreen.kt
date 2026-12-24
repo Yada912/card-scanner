@@ -30,6 +30,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -53,6 +55,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.yada912.cardscanner.R
 import io.github.yada912.cardscanner.model.ApduExchange
+import io.github.yada912.cardscanner.model.CardMetadataPatch
+import io.github.yada912.cardscanner.model.EMoneyTopUpRegistry
 import io.github.yada912.cardscanner.model.NfcAdapterState
 import io.github.yada912.cardscanner.model.NfcCard
 import io.github.yada912.cardscanner.model.NfcTechnology
@@ -61,11 +65,15 @@ import io.github.yada912.cardscanner.model.ScanHistoryEntry
 import io.github.yada912.cardscanner.model.ScanSessionConfig
 import io.github.yada912.cardscanner.model.ScanSessionState
 import io.github.yada912.cardscanner.model.SystemResult
+import io.github.yada912.cardscanner.model.TapActionType
+import io.github.yada912.cardscanner.model.analysis.NfcProtocolAnalyzer
+import io.github.yada912.cardscanner.model.tapTriggerAction
 import io.github.yada912.cardscanner.system.CardScannerSystem
 import io.github.yada912.cardscanner.ui.components.OledCard
 import io.github.yada912.cardscanner.ui.components.OledDangerButton
 import io.github.yada912.cardscanner.ui.components.OledDivider
 import io.github.yada912.cardscanner.ui.components.OledKeyValueRow
+import io.github.yada912.cardscanner.ui.components.OledModalDialog
 import io.github.yada912.cardscanner.ui.components.OledMonospaceBox
 import io.github.yada912.cardscanner.ui.components.OledOutlinedButton
 import io.github.yada912.cardscanner.ui.components.OledPillChip
@@ -79,6 +87,7 @@ import io.github.yada912.cardscanner.ui.icons.SfIcon
 import io.github.yada912.cardscanner.ui.navigation.AppNavigator
 import io.github.yada912.cardscanner.ui.navigation.PlatformBridge
 import io.github.yada912.cardscanner.ui.navigation.SubRoute
+import io.github.yada912.cardscanner.ui.screens.emoney.SignatureMatchBanner
 import io.github.yada912.cardscanner.ui.theme.LocalOledMetrics
 import io.github.yada912.cardscanner.ui.theme.LocalOledPalette
 import io.github.yada912.cardscanner.ui.theme.LocalUiConfig
@@ -103,6 +112,7 @@ fun ScanTabScreen(
     val adapterState by system.hardware.adapterState.collectAsStateWithLifecycle()
     val sessionState by system.scan.sessionState.collectAsStateWithLifecycle()
     val lastCard by system.scan.lastScannedCard.collectAsStateWithLifecycle()
+    val lastSignatureMatches by system.scan.lastSignatureMatches.collectAsStateWithLifecycle()
     val historyLimit = uiConfig.layouts.scanHistoryLimit.coerceIn(1, 200)
     val scanHistory by remember(historyLimit) {
         system.scan.observeScanHistory(historyLimit)
@@ -110,6 +120,9 @@ fun ScanTabScreen(
 
     var lastEventSummary by remember { mutableStateOf("Ready to scan NFC tags or HCE devices") }
     var lastEventError by remember { mutableStateOf(false) }
+    var lastDiffSummary by remember { mutableStateOf<String?>(null) }
+    var showSeparateCopyDialog by remember { mutableStateOf(false) }
+    var showTriggerNote by remember { mutableStateOf<Pair<String, String>?>(null) }
 
     LaunchedEffect(system) {
         system.scan.events.collect { event ->
@@ -120,12 +133,14 @@ fun ScanTabScreen(
                 }
                 is ScanEvent.CardReadSuccess -> {
                     lastEventError = false
+                    lastDiffSummary = event.diffSummary
                     val peer = if (event.receivedViaPeerTransfer) " via Peer-Transfer" else ""
                     val saved = if (event.savedToVault) " · Saved" else ""
                     lastEventSummary = "Read '${event.card.name}' in ${event.durationMs}ms$peer$saved"
                 }
                 is ScanEvent.ReadFailed -> {
                     lastEventError = true
+                    lastDiffSummary = null
                     lastEventSummary = "Read failed (${event.error.code}): ${event.error.message}"
                 }
             }
@@ -136,6 +151,7 @@ fun ScanTabScreen(
     var showScanOptions by rememberSaveable { mutableStateOf(false) }
     var showCapabilitiesDetails by rememberSaveable { mutableStateOf(false) }
     var showRawTerminal by rememberSaveable { mutableStateOf(false) }
+    var cardToLabel by remember { mutableStateOf<NfcCard?>(null) }
 
     val adapterBadge = when (adapterState) {
         NfcAdapterState.ENABLED -> "NFC: READY" to palette.accent
@@ -377,6 +393,26 @@ fun ScanTabScreen(
                         OledSwitchRow("Accept Peer-Transfer", scanConfig.acceptPeerTransfer) {
                             scanConfig = scanConfig.copy(acceptPeerTransfer = it)
                         }
+                        Spacer(Modifier.height(6.dp))
+                        val delayMs = scanConfig.readerPresenceCheckDelayMs ?: capabilities.oemGuidance.suggestedReaderPresenceCheckDelayMs
+                        Text("Antenna Presence Check Delay: ${delayMs}ms", style = MaterialTheme.typography.labelSmall, color = palette.textSecondary)
+                        Slider(
+                            value = delayMs.toFloat().coerceIn(150f, 500f),
+                            onValueChange = { scanConfig = scanConfig.copy(readerPresenceCheckDelayMs = it.toInt()) },
+                            valueRange = 150f..500f,
+                            colors = SliderDefaults.colors(
+                                thumbColor = palette.accent,
+                                activeTrackColor = palette.accent,
+                                inactiveTrackColor = palette.outline,
+                            ),
+                        )
+                        Text("Continuous Dedup Cooldown", style = MaterialTheme.typography.labelSmall, color = palette.textSecondary)
+                        Spacer(Modifier.height(4.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            listOf(0L to "Off", 2000L to "2s", 5000L to "5s").forEach { (ms, label) ->
+                                OledPillChip(label, scanConfig.dedupCooldownMs == ms, { scanConfig = scanConfig.copy(dedupCooldownMs = ms) })
+                            }
+                        }
                     }
 
                     Spacer(Modifier.height(12.dp))
@@ -413,7 +449,63 @@ fun ScanTabScreen(
                 }
             }
 
-            // 3. Last Scanned Card Preview
+            // 3. Signature Match Banner
+            if (lastSignatureMatches.isNotEmpty()) {
+                item {
+                    SignatureMatchBanner(
+                        matches = lastSignatureMatches,
+                        onOpenCard = { cardId -> navigator.openSubRoute(SubRoute.CardDetail(cardId)) },
+                        diffSummary = lastDiffSummary,
+                        onSaveAsSeparateCopy = { showSeparateCopyDialog = true },
+                    )
+                }
+            }
+
+            // 3b. Local Tap-Trigger Action Bar (for custom labeled cards)
+            lastCard?.takeIf { it.tapTriggerAction().type != TapActionType.NONE }?.let { trigCard ->
+                val action = trigCard.tapTriggerAction()
+                item {
+                    OledCard(borderColor = palette.accent) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("TAP ACTION", style = MaterialTheme.typography.labelSmall, color = palette.accent, fontWeight = FontWeight.SemiBold)
+                                Text(action.label.ifBlank { action.type.label }, style = MaterialTheme.typography.bodyMedium, color = palette.textPrimary)
+                            }
+                            OledPrimaryButton(
+                                text = "Run",
+                                iconKey = "action_trigger",
+                                fallbackSymbol = "bolt.fill",
+                                onClick = {
+                                    when (action.type) {
+                                        TapActionType.LAUNCH_APP -> {
+                                            if (!platform.launchPackage(action.value)) {
+                                                navigator.showMessage("App '${action.value}' not installed", isError = true)
+                                            }
+                                        }
+                                        TapActionType.COPY_TEXT -> platform.copyToClipboard(action.label.ifBlank { trigCard.name }, action.value)
+                                        TapActionType.ACTIVATE_HCE_SLOT -> {
+                                            val slotIdx = (action.value.toIntOrNull() ?: 1) - 1
+                                            scope.launch {
+                                                system.emulation.activateSlot(slotIdx.coerceIn(0, 3))
+                                                    .onSuccess { navigator.showMessage("Activated Slot ${slotIdx + 1}: ${it.name}") }
+                                                    .onFailure { navigator.showMessage(it.message, isError = true) }
+                                            }
+                                        }
+                                        TapActionType.SHOW_NOTE -> showTriggerNote = trigCard.name to action.value
+                                        TapActionType.NONE -> Unit
+                                    }
+                                },
+                            )
+                        }
+                    }
+                }
+            }
+
+            // 4. Last Scanned Card Preview
             item {
                 LastScannedCardSection(
                     card = lastCard,
@@ -425,6 +517,8 @@ fun ScanTabScreen(
                             }
                         }
                     },
+                    onLabelCard = { card -> cardToLabel = card },
+                    onOpenEMoney = { card -> navigator.navigateToEMoney(card.id) },
                     onClone = { card -> navigator.navigateToClone(card.id) },
                     onEmulate = { card -> navigator.navigateToEmulate(card.id) },
                     onOpenDetail = { card -> navigator.openSubRoute(SubRoute.CardDetail(card.id)) },
@@ -461,6 +555,7 @@ fun ScanTabScreen(
                             system = system,
                             sessionState = sessionState,
                             navigator = navigator,
+                            platform = platform,
                         )
                     } else {
                         Spacer(Modifier.height(6.dp))
@@ -521,6 +616,79 @@ fun ScanTabScreen(
                         },
                     )
                 }
+            }
+        }
+    }
+
+    if (showSeparateCopyDialog) {
+        var copyName by remember { mutableStateOf("${lastCard?.name ?: "Card"} (Copy)") }
+        OledModalDialog(
+            title = "Save as Separate Copy",
+            subtitle = "Useful for cloned fobs sharing the same UID",
+            onDismiss = { showSeparateCopyDialog = false },
+        ) {
+            OledTextField(copyName, { copyName = it }, "New Card Name")
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OledOutlinedButton("Cancel", { showSeparateCopyDialog = false }, Modifier.weight(1f))
+                OledPrimaryButton(
+                    text = "Save Copy",
+                    enabled = copyName.isNotBlank(),
+                    modifier = Modifier.weight(1f),
+                    onClick = {
+                        showSeparateCopyDialog = false
+                        scope.launch {
+                            system.scan.saveLastScanAsSeparateCopy(copyName)
+                                .onSuccess { navigator.showMessage("Saved separate copy '${it.name}'") }
+                                .onFailure { navigator.showMessage(it.message, isError = true) }
+                        }
+                    },
+                )
+            }
+        }
+    }
+
+    showTriggerNote?.let { (title, body) ->
+        OledModalDialog(title = title, subtitle = "Offline Tag Note", onDismiss = { showTriggerNote = null }) {
+            OledMonospaceBox(body, maxHeight = 240.dp)
+            OledOutlinedButton(
+                text = "Copy Note",
+                iconKey = "action_copy",
+                fallbackSymbol = "doc.on.doc",
+                modifier = Modifier.fillMaxWidth(),
+                onClick = { platform.copyToClipboard(title, body) },
+            )
+        }
+    }
+
+    cardToLabel?.let { target ->
+        var labelInput by remember(target.id) { mutableStateOf(target.name) }
+        OledModalDialog(
+            title = "Label Card / Object",
+            subtitle = "Future scans with matching signatures will recognize this label",
+            onDismiss = { cardToLabel = null },
+        ) {
+            OledTextField(labelInput, { labelInput = it }, "Custom Label (e.g. My Bike Key)")
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OledOutlinedButton("Cancel", { cardToLabel = null }, Modifier.weight(1f))
+                OledPrimaryButton(
+                    text = "Save Label",
+                    enabled = labelInput.isNotBlank(),
+                    modifier = Modifier.weight(1f),
+                    onClick = {
+                        val clean = labelInput.trim()
+                        cardToLabel = null
+                        scope.launch {
+                            val exists = system.vault.getCard(target.id) is SystemResult.Success
+                            val res = if (exists) {
+                                system.vault.updateMetadata(target.id, CardMetadataPatch(name = clean))
+                            } else {
+                                system.vault.saveCard(target.copy(name = clean), "custom_label")
+                            }
+                            res.onSuccess { navigator.showMessage("Labeled as '${it.name}'") }
+                                .onFailure { navigator.showMessage(it.message, isError = true) }
+                        }
+                    },
+                )
             }
         }
     }
@@ -622,6 +790,8 @@ private fun RadarOutlineHero(
 private fun LastScannedCardSection(
     card: NfcCard?,
     onSaveToVault: (NfcCard) -> Unit,
+    onLabelCard: (NfcCard) -> Unit,
+    onOpenEMoney: (NfcCard) -> Unit,
     onClone: (NfcCard) -> Unit,
     onEmulate: (NfcCard) -> Unit,
     onOpenDetail: (NfcCard) -> Unit,
@@ -682,6 +852,25 @@ private fun LastScannedCardSection(
             if (card.ndefRecords.isNotEmpty()) {
                 OledStatusBadge(text = "NDEF:${card.ndefRecords.size}", color = palette.accent)
             }
+            card.eMoney?.let { em ->
+                OledStatusBadge(
+                    text = "${em.issuer.displayName}: ${EMoneyTopUpRegistry.formatBalance(em.balanceMinorUnits, em.currencyCode)}",
+                    color = palette.accent,
+                )
+            }
+        }
+
+        card.eMoney?.let {
+            Spacer(Modifier.height(8.dp))
+            OledOutlinedButton(
+                text = "Open in E-Money Hub →",
+                iconKey = "tab_emoney",
+                fallbackSymbol = "banknote",
+                tint = palette.accent,
+                borderColor = palette.accent,
+                modifier = Modifier.fillMaxWidth(),
+                onClick = { onOpenEMoney(card) },
+            )
         }
 
         Spacer(Modifier.height(10.dp))
@@ -689,6 +878,13 @@ private fun LastScannedCardSection(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            OledOutlinedButton(
+                text = "Label",
+                iconKey = "status_signature",
+                fallbackSymbol = "tag",
+                modifier = Modifier.weight(1f),
+                onClick = { onLabelCard(card) },
+            )
             OledOutlinedButton(
                 text = "Save",
                 iconKey = "action_save",
@@ -718,6 +914,7 @@ private fun LastScannedCardSection(
 fun RawTagSessionScreen(
     system: CardScannerSystem,
     navigator: AppNavigator,
+    platform: PlatformBridge,
 ) {
     val palette = LocalOledPalette.current
     val metrics = LocalOledMetrics.current
@@ -746,7 +943,7 @@ fun RawTagSessionScreen(
                 .padding(metrics.containerPadding),
         ) {
             OledCard {
-                RawTagSessionPanel(system = system, sessionState = sessionState, navigator = navigator)
+                RawTagSessionPanel(system = system, sessionState = sessionState, navigator = navigator, platform = platform)
             }
         }
     }
@@ -757,6 +954,7 @@ fun RawTagSessionPanel(
     system: CardScannerSystem,
     sessionState: ScanSessionState,
     navigator: AppNavigator,
+    platform: PlatformBridge,
 ) {
     val palette = LocalOledPalette.current
     val scope = rememberCoroutineScope()
@@ -841,7 +1039,10 @@ fun RawTagSessionPanel(
         ) {
             listOf(
                 "SELECT PPSE" to "00A404000E325041592E5359532E444446303100",
+                "MANDIRI SEL" to "00A40400080000000000000001",
                 "SELECT NDEF" to "00A4040007D276000085010100",
+                "NTAG VER" to "60",
+                "DESFIRE APPS" to "906A000000",
                 "GET UID (PCSC)" to "FFCA000000",
             ).forEach { (label, hex) ->
                 OledPillChip(
@@ -892,13 +1093,34 @@ fun RawTagSessionPanel(
             "// No APDU/frame exchanges yet. Open Raw Session, tap a tag, and send hex."
         } else {
             exchanges.joinToString("\n\n") { ex ->
+                val swInfo = NfcProtocolAnalyzer.decodeStatusWord(ex.statusWord)
                 buildString {
                     appendLine("> ${ex.commandHex}")
-                    appendLine("< ${ex.responseHex} [SW=${ex.statusWord}] (${ex.durationMs}ms)")
+                    appendLine("< ${ex.responseHex} [SW=${ex.statusWord}: $swInfo] (${ex.durationMs}ms)")
                 }.trimEnd()
             }
         }
         OledMonospaceBox(text = terminalText, maxHeight = 200.dp)
+        if (exchanges.isNotEmpty()) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OledOutlinedButton(
+                    text = "Copy Log",
+                    iconKey = "action_copy",
+                    fallbackSymbol = "doc.on.doc",
+                    modifier = Modifier.weight(1f),
+                    onClick = { platform.copyToClipboard("APDU Transcript", terminalText) },
+                )
+                OledOutlinedButton(
+                    text = "Inspect TLV",
+                    iconKey = "action_lab",
+                    fallbackSymbol = "wrench.and.screwdriver",
+                    modifier = Modifier.weight(1f),
+                    onClick = {
+                        navigator.openSubRoute(SubRoute.ProtocolLab(initialHex = exchanges.first().responseHex))
+                    },
+                )
+            }
+        }
     }
 }
 

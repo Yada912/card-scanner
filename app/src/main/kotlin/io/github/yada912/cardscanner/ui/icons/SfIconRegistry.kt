@@ -498,6 +498,129 @@ object SfIconRegistry {
                 roundRect(4f, 13.5f, 10.5f, 20f, 1.5f)
                 roundRect(13.5f, 13.5f, 20f, 20f, 1.5f)
             },
+            "banknote" to buildOutlineIcon("banknote") {
+                roundRect(2.5f, 6f, 21.5f, 18f, 2f)
+                circle(12f, 12f, 2.7f)
+                circle(6f, 12f, 0.5f)
+                circle(18f, 12f, 0.5f)
+            },
+            "wallet.pass" to buildOutlineIcon("wallet.pass") {
+                roundRect(3.5f, 5f, 20.5f, 19.5f, 2.5f)
+                moveTo(3.5f, 9.5f)
+                lineTo(20.5f, 9.5f)
+                moveTo(3.5f, 12.8f)
+                lineTo(20.5f, 12.8f)
+            },
+            "chart.line.uptrend.xyaxis" to buildOutlineIcon("chart.line.uptrend.xyaxis") {
+                moveTo(3.5f, 4.5f)
+                lineTo(3.5f, 19.5f)
+                lineTo(20.5f, 19.5f)
+                moveTo(6.5f, 15.5f)
+                lineTo(10.5f, 11.5f)
+                lineTo(13.8f, 13.8f)
+                lineTo(19f, 7.5f)
+                moveTo(15.5f, 7.5f)
+                lineTo(19f, 7.5f)
+                lineTo(19f, 11f)
+            },
+            "arrow.up.right.square" to buildOutlineIcon("arrow.up.right.square") {
+                roundRect(3.5f, 3.5f, 20.5f, 20.5f, 2.5f)
+                moveTo(9f, 15f)
+                lineTo(15f, 9f)
+                moveTo(10f, 9f)
+                lineTo(15f, 9f)
+                lineTo(15f, 14f)
+            },
+            "bell" to buildOutlineIcon("bell") {
+                moveTo(18f, 16f)
+                lineTo(18f, 10.5f)
+                arcTo(6f, 6f, 0f, false, false, 6f, 10.5f)
+                lineTo(6f, 16f)
+                lineTo(4f, 17.8f)
+                lineTo(20f, 17.8f)
+                close()
+                moveTo(10f, 19.8f)
+                arcTo(2.2f, 2.2f, 0f, false, false, 14f, 19.8f)
+            },
+            "tag" to buildOutlineIcon("tag") {
+                moveTo(3.5f, 12.2f)
+                lineTo(3.5f, 5f)
+                quadTo(3.5f, 3.5f, 5f, 3.5f)
+                lineTo(12.2f, 3.5f)
+                lineTo(20.5f, 11.8f)
+                lineTo(11.8f, 20.5f)
+                close()
+                circle(8f, 8f, 1f)
+            },
+            "qrcode" to buildOutlineIcon("qrcode") {
+                roundRect(3.5f, 3.5f, 9.5f, 9.5f, 1f)
+                roundRect(14.5f, 3.5f, 20.5f, 9.5f, 1f)
+                roundRect(3.5f, 14.5f, 9.5f, 20.5f, 1f)
+                moveTo(6.5f, 6.5f); lineTo(6.6f, 6.5f)
+                moveTo(17.5f, 6.5f); lineTo(17.6f, 6.5f)
+                moveTo(6.5f, 17.5f); lineTo(6.6f, 17.5f)
+                moveTo(14.5f, 14.5f); lineTo(17.5f, 14.5f)
+                moveTo(20.5f, 14.5f); lineTo(20.5f, 17.5f)
+                moveTo(14.5f, 17.5f); lineTo(14.5f, 20.5f)
+                lineTo(20.5f, 20.5f)
+            },
+            "wrench.and.screwdriver" to buildOutlineIcon("wrench.and.screwdriver") {
+                moveTo(14.7f, 6.3f)
+                arcTo(4f, 4f, 0f, false, false, 18.8f, 9.2f)
+                lineTo(20.5f, 7.5f)
+                arcTo(4.5f, 4.5f, 0f, false, true, 13.5f, 12f)
+                lineTo(6.2f, 19.3f)
+                lineTo(4.7f, 17.8f)
+                lineTo(12f, 10.5f)
+                arcTo(4.5f, 4.5f, 0f, false, true, 16.5f, 3.5f)
+                lineTo(14.7f, 6.3f)
+                close()
+                moveTo(5f, 5f)
+                lineTo(9.5f, 9.5f)
+                moveTo(14.5f, 14.5f)
+                lineTo(19f, 19f)
+            },
+            "checklist" to buildOutlineIcon("checklist") {
+                moveTo(4f, 7f); lineTo(5.8f, 8.8f); lineTo(8.5f, 5.8f)
+                moveTo(11f, 7.2f); lineTo(20f, 7.2f)
+                moveTo(4f, 12.5f); lineTo(5.8f, 14.3f); lineTo(8.5f, 11.3f)
+                moveTo(11f, 12.7f); lineTo(20f, 12.7f)
+                moveTo(4f, 18f); lineTo(5.8f, 19.8f); lineTo(8.5f, 16.8f)
+                moveTo(11f, 18.2f); lineTo(20f, 18.2f)
+            },
+            "bolt.fill" to buildOutlineIcon("bolt.fill") {
+                moveTo(13.5f, 3f)
+                lineTo(5.5f, 13f)
+                lineTo(11.5f, 13f)
+                lineTo(10.5f, 21f)
+                lineTo(18.5f, 11f)
+                lineTo(12.5f, 11f)
+                close()
+            },
+            "shield.checkmark" to buildOutlineIcon("shield.checkmark") {
+                moveTo(12f, 3f)
+                lineTo(19.5f, 6f)
+                lineTo(19.5f, 12.2f)
+                quadTo(19.5f, 18f, 12f, 21f)
+                quadTo(4.5f, 18f, 4.5f, 12.2f)
+                lineTo(4.5f, 6f)
+                close()
+                moveTo(8.8f, 12.2f)
+                lineTo(11.2f, 14.6f)
+                lineTo(15.5f, 9.8f)
+            },
+            "cpu" to buildOutlineIcon("cpu") {
+                roundRect(6.5f, 6.5f, 17.5f, 17.5f, 1.5f)
+                roundRect(10f, 10f, 14f, 14f, 0.5f)
+                moveTo(9.5f, 3.5f); lineTo(9.5f, 6.5f)
+                moveTo(14.5f, 3.5f); lineTo(14.5f, 6.5f)
+                moveTo(9.5f, 17.5f); lineTo(9.5f, 20.5f)
+                moveTo(14.5f, 17.5f); lineTo(14.5f, 20.5f)
+                moveTo(3.5f, 9.5f); lineTo(6.5f, 9.5f)
+                moveTo(3.5f, 14.5f); lineTo(6.5f, 14.5f)
+                moveTo(17.5f, 9.5f); lineTo(20.5f, 9.5f)
+                moveTo(17.5f, 14.5f); lineTo(20.5f, 14.5f)
+            },
         )
     }
 

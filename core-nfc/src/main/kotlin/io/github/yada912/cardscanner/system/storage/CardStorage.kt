@@ -6,6 +6,7 @@ import io.github.yada912.cardscanner.model.CardFilter
 import io.github.yada912.cardscanner.model.CardRevision
 import io.github.yada912.cardscanner.model.CardSortOrder
 import io.github.yada912.cardscanner.model.DiagnosticEvent
+import io.github.yada912.cardscanner.model.EMoneySnapshot
 import io.github.yada912.cardscanner.model.EmulationSlot
 import io.github.yada912.cardscanner.model.MifareKeyEntry
 import io.github.yada912.cardscanner.model.NfcCard
@@ -79,6 +80,10 @@ internal object CardFilterMatcher {
         if (card.chipSummary?.chipName?.lowercase()?.contains(q) == true) return true
         if (card.tags.any { it.lowercase().contains(q) }) return true
         if (card.customFields.values.any { it.lowercase().contains(q) }) return true
+        card.eMoney?.let { em ->
+            if (em.issuer.displayName.lowercase().contains(q)) return true
+            if (em.cardNumber?.lowercase()?.contains(q) == true) return true
+        }
         for (rec in card.ndefRecords) {
             when (val p = rec.parsed) {
                 is ParsedNdefPayload.Text -> if (p.text.lowercase().contains(q)) return true
@@ -131,6 +136,15 @@ interface CardStorage {
     fun observeDiagnosticEvents(limit: Int = 200): Flow<List<DiagnosticEvent>>
     fun appendDiagnosticEvent(event: DiagnosticEvent): DiagnosticEvent
     fun clearDiagnosticEvents()
+
+    fun appendEMoneySnapshot(snapshot: EMoneySnapshot): EMoneySnapshot
+    fun observeEMoneySnapshots(signatureKey: String? = null, limit: Int = 50): Flow<List<EMoneySnapshot>>
+    fun getLatestEMoneySnapshot(signatureKey: String): EMoneySnapshot?
+    fun updateEMoneySnapshotMeta(snapshotId: Long, note: String?, category: String?): Boolean
+    fun clearEMoneySnapshots(signatureKey: String? = null)
+
+    fun getLastExportEpochMs(): Long?
+    fun setLastExportEpochMs(epochMs: Long)
 
     fun getVaultStats(): VaultStats
 }

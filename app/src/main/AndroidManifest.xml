@@ -3,6 +3,7 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.NFC" />
+    <uses-permission android:name="android.permission.VIBRATE" />
 
     <uses-feature
         android:name="android.hardware.nfc"
@@ -10,6 +11,27 @@
     <uses-feature
         android:name="android.hardware.nfc.hce"
         android:required="false" />
+
+    <!-- Explicit package visibility for installed e-money refill apps (Android 11+, no QUERY_ALL_PACKAGES) -->
+    <queries>
+        <package android:name="id.bmri.livin" />
+        <package android:name="com.bca.mybca.omni.android" />
+        <package android:name="com.bca" />
+        <package android:name="id.co.bri.brimo" />
+        <package android:name="id.bni.wondr" />
+        <package android:name="src.com.bni" />
+        <package android:name="com.dki.portal" />
+        <package android:name="com.kci.caccess" />
+        <package android:name="com.kai.kaiticketing" />
+        <package android:name="jp.co.jreast.mobilesuica" />
+        <package android:name="com.ezlink.ezlink" />
+        <package android:name="com.octopuscards.nfc_reader" />
+        <package android:name="com.tokopedia.tkpd" />
+        <package android:name="com.shopee.id" />
+        <package android:name="blibli.mobile.commerce" />
+        <package android:name="id.dana" />
+        <package android:name="com.gojek.app" />
+    </queries>
 
     <application
         android:name=".CardScannerApplication"
@@ -62,7 +84,36 @@
             <meta-data
                 android:name="android.nfc.action.TECH_DISCOVERED"
                 android:resource="@xml/nfc_tech_filter" />
+
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
         </activity>
+
+        <!-- Quick Settings Tile for instant E-Money check / HCE status -->
+        <service
+            android:name=".systemui.YanNfcQuickTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_brand_logo"
+            android:label="@string/quick_tile_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <!-- Pure Black OLED E-Money Home Screen Widget -->
+        <receiver
+            android:name=".systemui.EMoneyWidgetProvider"
+            android:exported="false"
+            android:label="@string/quick_tile_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_emoney_info" />
+        </receiver>
 
         <!-- Host Card Emulation (HCE) service for virtual cards & Peer-Transfer -->
         <service

@@ -12,8 +12,10 @@ import android.nfc.tech.NfcBarcode
 import android.nfc.tech.NfcF
 import android.nfc.tech.NfcV
 import io.github.yada912.cardscanner.model.ApduExchange
+import io.github.yada912.cardscanner.model.CardCategory
 import io.github.yada912.cardscanner.model.CardOrigin
 import io.github.yada912.cardscanner.model.DetectedAid
+import io.github.yada912.cardscanner.model.EMoneyData
 import io.github.yada912.cardscanner.model.ErrorCode
 import io.github.yada912.cardscanner.model.IsoDepData
 import io.github.yada912.cardscanner.model.MifareBlock
@@ -58,7 +60,9 @@ data class ReadTagOutput(
  * Comprehensive multi-technology NFC tag & peer reader.
  * Strictly connects and closes one TagTechnology at a time.
  */
-class TagReaderEngine {
+class TagReaderEngine(
+    private val eMoneyReader: EMoneyReaderEngine = EMoneyReaderEngine(),
+) {
 
     fun readTag(
         tag: Tag,
@@ -82,6 +86,7 @@ class TagReaderEngine {
             var ultralightData: MifareUltralightData? = null
             var mifareClassicData: MifareClassicData? = null
             var isoDepData: IsoDepData? = null
+            var eMoneyData: EMoneyData? = null
 
             // 1. Metadata-only tech probes (fast, no connect needed for NfcA/NfcB/NfcF params)
             NfcA.get(tag)?.let { nfcA ->
@@ -124,8 +129,9 @@ class TagReaderEngine {
                     return SystemResult.success(ReadTagOutput(card = peerCard, receivedViaPeerTransfer = true))
                 }
 
-                val (data, type4Ndef) = readIsoDep(isoDep, config)
+                val (data, type4Ndef, isoEMoney) = readIsoDep(isoDep, config, nowEpochMs)
                 isoDepData = data
+                if (isoEMoney != null) eMoneyData = isoEMoney
                 if (type4Ndef != null && ndefRecords.isEmpty()) {
                     rawNdefHex = HexCodec.encode(type4Ndef)
                     ndefRecords = runCatching { NdefCodec.decode(type4Ndef) }.getOrDefault(emptyList())
@@ -172,6 +178,18 @@ class TagReaderEngine {
                 }
             }
 
+            // 7. FeliCa E-Money (when ISO-DEP did not already yield an e-money balance)
+            if (config.readEMoneyBalance && eMoneyData == null) {
+                NfcF.get(tag)?.let { nfcF ->
+                    eMoneyData = eMoneyReader.probeEMoneyFromNfcF(
+                        nfcF = nfcF,
+                        idm = uidBytes,
+                        systemCodeHex = nfcFData?.systemCodeHex,
+                        nowEpochMs = nowEpochMs,
+                    )
+                }
+            }
+
             val chipSummary = ChipIdentifier.identify(
                 technologies = technologies,
                 atqaHex = nfcAData?.atqaHex,
@@ -191,7 +209,11 @@ class TagReaderEngine {
                 id = UUID.randomUUID().toString(),
                 name = defaultName,
                 origin = CardOrigin.SCANNED,
-                category = config.defaultSaveCategory,
+                category = if (eMoneyData != null && config.defaultSaveCategory == CardCategory.OTHER) {
+                    CardCategory.TRANSIT
+                } else {
+                    config.defaultSaveCategory
+                },
                 createdAtEpochMs = nowEpochMs,
                 updatedAtEpochMs = nowEpochMs,
                 uidHex = uidHex,
@@ -208,6 +230,7 @@ class TagReaderEngine {
                 mifareClassic = mifareClassicData,
                 mifareUltralight = ultralightData,
                 nfcBarcode = barcodeData,
+                eMoney = eMoneyData,
             )
             SystemResult.success(ReadTagOutput(card = card, receivedViaPeerTransfer = false))
         } catch (e: Exception) {
@@ -284,10 +307,15 @@ class TagReaderEngine {
         }.getOrNull()
     }
 
-    private fun readIsoDep(isoDep: IsoDep, config: ScanSessionConfig): Pair<IsoDepData, ByteArray?> {
+    private fun readIsoDep(
+        isoDep: IsoDep,
+        config: ScanSessionConfig,
+        nowEpochMs: Long,
+    ): Triple<IsoDepData, ByteArray?, EMoneyData?> {
         val detectedAids = mutableListOf<DetectedAid>()
         val transcript = mutableListOf<ApduExchange>()
         var type4NdefBytes: ByteArray? = null
+        var isoEMoney: EMoneyData? = null
 
         val histHex = isoDep.historicalBytes?.let { HexCodec.encode(it) }
         val hiLayerHex = isoDep.hiLayerResponse?.let { HexCodec.encode(it) }
@@ -350,19 +378,32 @@ class TagReaderEngine {
                         label = "Custom APDU",
                     )
                 }
+
+                if (config.readEMoneyBalance) {
+                    val emRes = runCatching { eMoneyReader.readIsoDepEMoneyConnected(isoDep, nowEpochMs) }.getOrNull()
+                    if (emRes?.eMoney != null) {
+                        isoEMoney = emRes.eMoney
+                        detectedAids.addAll(emRes.detectedAids.filter { aid -> detectedAids.none { it.aidHex == aid.aidHex } })
+                        transcript.addAll(emRes.transcript)
+                    }
+                }
             } finally {
                 runCatching { isoDep.close() }
             }
         }
 
-        return IsoDepData(
-            historicalBytesHex = histHex,
-            hiLayerResponseHex = hiLayerHex,
-            maxTransceiveLength = maxLen,
-            isExtendedLengthSupported = extSupported,
-            detectedAids = detectedAids,
-            apduTranscript = transcript,
-        ) to type4NdefBytes
+        return Triple(
+            IsoDepData(
+                historicalBytesHex = histHex,
+                hiLayerResponseHex = hiLayerHex,
+                maxTransceiveLength = maxLen,
+                isExtendedLengthSupported = extSupported,
+                detectedAids = detectedAids,
+                apduTranscript = transcript,
+            ),
+            type4NdefBytes,
+            isoEMoney,
+        )
     }
 
     private fun readType4NdefOverIsoDep(isoDep: IsoDep): ByteArray? = runCatching {

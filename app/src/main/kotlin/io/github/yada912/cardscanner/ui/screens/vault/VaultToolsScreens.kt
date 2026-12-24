@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.yada912.cardscanner.model.MifareKeyEntry
 import io.github.yada912.cardscanner.model.SystemResult
+import io.github.yada912.cardscanner.model.analysis.NfcProtocolAnalyzer
 import io.github.yada912.cardscanner.model.export.ExportOptions
 import io.github.yada912.cardscanner.model.export.ImportConflictPolicy
 import io.github.yada912.cardscanner.model.export.ImportPreview
@@ -53,6 +54,7 @@ import kotlinx.coroutines.launch
 fun MifareKeysScreen(
     system: CardScannerSystem,
     navigator: AppNavigator,
+    platform: PlatformBridge,
 ) {
     val palette = LocalOledPalette.current
     val metrics = LocalOledMetrics.current
@@ -61,6 +63,8 @@ fun MifareKeysScreen(
     var keys by remember { mutableStateOf<List<MifareKeyEntry>>(emptyList()) }
     var newKeyHex by remember { mutableStateOf("") }
     var newKeyLabel by remember { mutableStateOf("") }
+    var showDicImport by remember { mutableStateOf(false) }
+    var dicInput by remember { mutableStateOf("") }
 
     suspend fun reloadKeys() {
         val res = system.vault.listMifareKeys()
@@ -117,6 +121,54 @@ fun MifareKeysScreen(
                             }
                         },
                     )
+                    Spacer(Modifier.height(8.dp))
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OledOutlinedButton(
+                            text = "Import .dic",
+                            modifier = Modifier.weight(1f),
+                            onClick = { showDicImport = !showDicImport },
+                        )
+                        OledOutlinedButton(
+                            text = "Copy .dic",
+                            modifier = Modifier.weight(1f),
+                            onClick = {
+                                val dic = NfcProtocolAnalyzer.formatMifareDic(keys)
+                                platform.copyToClipboard("MIFARE Key Dictionary (.dic)", dic)
+                            },
+                        )
+                    }
+                    if (showDicImport) {
+                        Spacer(Modifier.height(8.dp))
+                        OledTextField(
+                            value = dicInput,
+                            onValueChange = { dicInput = it },
+                            label = "Paste newline-separated 12-hex keys",
+                            monospace = true,
+                            singleLine = false,
+                            minLines = 3,
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        OledPrimaryButton(
+                            text = "Import Keys",
+                            enabled = dicInput.isNotBlank(),
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = {
+                                val parsed = NfcProtocolAnalyzer.parseMifareDic(dicInput)
+                                scope.launch {
+                                    var added = 0
+                                    for (entry in parsed) {
+                                        if (system.vault.addMifareKey(entry.keyHex, entry.label) is SystemResult.Success) {
+                                            added++
+                                        }
+                                    }
+                                    dicInput = ""
+                                    showDicImport = false
+                                    reloadKeys()
+                                    navigator.showMessage("Imported $added key(s)")
+                                }
+                            },
+                        )
+                    }
                 }
             }
 

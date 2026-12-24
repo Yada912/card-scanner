@@ -18,8 +18,10 @@ import io.github.yada912.cardscanner.model.SystemResult
 import io.github.yada912.cardscanner.model.WriteDryRunReport
 import io.github.yada912.cardscanner.model.WriteRequest
 import io.github.yada912.cardscanner.system.CardScannerSystem
+import io.github.yada912.cardscanner.systemui.EMoneyWidgetProvider
 import io.github.yada912.cardscanner.ui.CardScannerApp
 import io.github.yada912.cardscanner.ui.config.UiConfigRepository
+import io.github.yada912.cardscanner.ui.feedback.FeedbackEngine
 import io.github.yada912.cardscanner.ui.icons.SfIconRegistry
 import io.github.yada912.cardscanner.ui.navigation.PlatformBridge
 import kotlinx.coroutines.CoroutineScope
@@ -32,12 +34,14 @@ import kotlinx.coroutines.withContext
 
 /**
  * Host Activity wiring Android NFC lifecycle, SAF file pickers, clipboard,
- * deep-link/NFC intents, and the Pure Black OLED Compose UI to [CardScannerSystem].
+ * feedback haptics, home widgets, quick settings tile actions, deep-link/NFC intents,
+ * and the Pure Black OLED Compose UI to [CardScannerSystem].
  */
 class MainActivity : ComponentActivity() {
 
     private val activityScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val uiNotifications = MutableSharedFlow<Pair<String, Boolean>>(extraBufferCapacity = 16)
+    private val externalActions = MutableSharedFlow<Pair<String?, String?>>(replay = 1, extraBufferCapacity = 8)
 
     private var pendingCreateDocCallback: ((Uri) -> Unit)? = null
     private var pendingOpenDocCallback: ((Uri) -> Unit)? = null
@@ -61,6 +65,10 @@ class MainActivity : ComponentActivity() {
 
     val system: CardScannerSystem
         get() = (application as CardScannerApplication).system
+
+    private val feedbackEngine: FeedbackEngine by lazy {
+        FeedbackEngine(applicationContext)
+    }
 
     private val uiConfigRepository: UiConfigRepository by lazy {
         UiConfigRepository(
@@ -104,6 +112,20 @@ class MainActivity : ComponentActivity() {
             exportDirectoryPath = {
                 (getExternalFilesDir("exports") ?: filesDir).absolutePath
             },
+            triggerFeedback = { cue, haptics, sound ->
+                feedbackEngine.play(cue, haptics, sound)
+            },
+            launchPackage = { pkg ->
+                runCatching {
+                    val launch = packageManager.getLaunchIntentForPackage(pkg) ?: return@runCatching false
+                    launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    startActivity(launch)
+                    true
+                }.getOrDefault(false)
+            },
+            refreshWidgets = {
+                EMoneyWidgetProvider.requestUpdate(applicationContext)
+            },
         )
 
         setContent {
@@ -112,6 +134,7 @@ class MainActivity : ComponentActivity() {
                 configRepository = uiConfigRepository,
                 platformBridge = platformBridge,
                 externalNotifications = uiNotifications,
+                externalActions = externalActions,
             )
         }
 
@@ -210,6 +233,12 @@ class MainActivity : ComponentActivity() {
         if (intent == null) return
         system.activityBridge.onNewIntent(intent)
 
+        val openTab = intent.getStringExtra(EXTRA_OPEN_TAB)
+        val autoAction = intent.getStringExtra(EXTRA_AUTO_ACTION)
+        if (!openTab.isNullOrBlank() || !autoAction.isNullOrBlank()) {
+            externalActions.tryEmit(openTab to autoAction)
+        }
+
         val dataUri = intent.data
         if (intent.action == Intent.ACTION_VIEW && dataUri != null) {
             val rawUri = dataUri.toString()
@@ -231,5 +260,10 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    companion object {
+        const val EXTRA_OPEN_TAB = "io.github.yada912.cardscanner.extra.OPEN_TAB"
+        const val EXTRA_AUTO_ACTION = "io.github.yada912.cardscanner.extra.AUTO_ACTION"
     }
 }

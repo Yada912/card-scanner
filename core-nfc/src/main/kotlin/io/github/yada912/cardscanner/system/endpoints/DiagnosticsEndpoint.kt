@@ -21,6 +21,9 @@ interface DiagnosticsEndpoint {
         details: Map<String, String> = emptyMap(),
     )
 
-    suspend fun exportDiagnosticReport(includeVaultSummary: Boolean = true): SystemResult<String>
+    suspend fun exportDiagnosticReport(
+        includeVaultSummary: Boolean = true,
+        redactSensitiveIds: Boolean = false,
+    ): SystemResult<String>
     suspend fun clearDiagnostics(): SystemResult<Unit>
 }

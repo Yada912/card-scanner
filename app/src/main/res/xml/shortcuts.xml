@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="shortcut_emoney"
+        android:enabled="true"
+        android:icon="@drawable/ic_brand_logo"
+        android:shortcutShortLabel="@string/shortcut_emoney_short"
+        android:shortcutLongLabel="@string/shortcut_emoney_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="io.github.yada912.cardscanner"
+            android:targetClass="io.github.yada912.cardscanner.MainActivity">
+            <extra android:name="io.github.yada912.cardscanner.extra.OPEN_TAB" android:value="emoney" />
+            <extra android:name="io.github.yada912.cardscanner.extra.AUTO_ACTION" android:value="start_emoney" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="shortcut_scan"
+        android:enabled="true"
+        android:icon="@drawable/ic_brand_logo"
+        android:shortcutShortLabel="@string/shortcut_scan_short"
+        android:shortcutLongLabel="@string/shortcut_scan_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="io.github.yada912.cardscanner"
+            android:targetClass="io.github.yada912.cardscanner.MainActivity">
+            <extra android:name="io.github.yada912.cardscanner.extra.OPEN_TAB" android:value="scan" />
+            <extra android:name="io.github.yada912.cardscanner.extra.AUTO_ACTION" android:value="start_scan" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="shortcut_emulate"
+        android:enabled="true"
+        android:icon="@drawable/ic_brand_logo"
+        android:shortcutShortLabel="@string/shortcut_emulate_short"
+        android:shortcutLongLabel="@string/shortcut_emulate_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="io.github.yada912.cardscanner"
+            android:targetClass="io.github.yada912.cardscanner.MainActivity">
+            <extra android:name="io.github.yada912.cardscanner.extra.OPEN_TAB" android:value="emulate" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="shortcut_vault"
+        android:enabled="true"
+        android:icon="@drawable/ic_brand_logo"
+        android:shortcutShortLabel="@string/shortcut_vault_short"
+        android:shortcutLongLabel="@string/shortcut_vault_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="io.github.yada912.cardscanner"
+            android:targetClass="io.github.yada912.cardscanner.MainActivity">
+            <extra android:name="io.github.yada912.cardscanner.extra.OPEN_TAB" android:value="vault" />
+        </intent>
+    </shortcut>
+</shortcuts>

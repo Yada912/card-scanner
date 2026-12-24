@@ -1,0 +1,6 @@
+- Added dedicated read-only E-Money Hub (Mandiri e-Money, BCA Flazz, BRI BRIZZI, BNI TapCash, JakCard, KMT, Japan FeliCa IC, SG EZ-Link, HK Octopus, EMV metadata)
+- Added portfolio summary, 30-day rollup, snapshot notes/categories, CSV/Markdown export, refill app pinning, and probe report JSON
+- Added Card Signature Recognition with strategy pinning, score breakdown, diff pills, and Save as Separate Copy
+- Added offline Protocol Analyzer Lab (BER-TLV, NDEF byte-map, MIFARE Access Bits, SW1SW2), QR code sharing, and .dic keylist import/export
+- Added Batch NDEF writing, templates, MIFARE sector coverage matrix, NTAG21x safe config, and HCE capture-to-replay rules
+- Added Asset Roll-Call, local tap-trigger actions, Vault Health Audit, haptics/audio feedback, UI presets, and Quick Settings Tile + OLED Widget + Shortcuts
